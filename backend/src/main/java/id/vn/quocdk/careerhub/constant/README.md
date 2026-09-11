@@ -1,8 +1,9 @@
 # constant
 
-Hằng số và enum dùng chung toàn dự án — tương đương `Constant/` (`AppConstants.cs`) và `Enums/` bên
-.NET cũ.
+Shared constants and enums used across the project — equivalent to `Constant/` (`AppConstants.cs`) and
+`Enums/` in the old .NET backend.
 
-Ví dụ: `AppConstants.java` (tên header, giá trị mặc định...), `JobStatus.java`, `ApplicationStatus.java`,
-`Role.java` (enum). Enum dùng trong entity nên map bằng `@Enumerated(EnumType.STRING)` để giá trị lưu
-trong DB dễ đọc, không phụ thuộc thứ tự khai báo.
+Examples: `AppConstants.java` (header names, default values...), `JobStatus.java`,
+`ApplicationStatus.java`, `Role.java` (enum). Enums used in entities should be mapped with
+`@Enumerated(EnumType.STRING)` so the stored DB value stays readable and independent of declaration
+order.

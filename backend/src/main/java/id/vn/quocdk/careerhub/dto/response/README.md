@@ -1,7 +1,8 @@
 # dto/response
 
-DTO trả về cho client.
+DTOs returned to the client.
 
-Ví dụ: `JobResponse`, `CandidateSummaryResponse`, `PageResponse<T>` (wrapper phân trang, tương đương
-`PageResult.cs` bên .NET cũ), `ApiResponse<T>` (wrapper chuẩn hóa response, tương đương `ResponseBase.cs`).
-Không bao giờ trả trực tiếp Entity ra ngoài API.
+Examples: `JobResponse`, `CandidateSummaryResponse`, `PageResponse<T>` (pagination wrapper, equivalent
+to `PageResult.cs` in the old .NET backend), `ApiResponse<T>` (standardized response wrapper, equivalent
+to `ResponseBase.cs`).
+Never return an Entity directly from the API.

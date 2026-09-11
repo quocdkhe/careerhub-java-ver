@@ -1,7 +1,7 @@
 # util
 
-Hàm tiện ích thuần túy (static method), không phụ thuộc Spring context, không có state.
+Pure utility functions (static methods), no Spring context dependency, no state.
 
-Ví dụ: `DateUtils.java`, `StringUtils.java` (nếu Apache Commons/Guava chưa đủ), `SlugUtils.java`.
-Nếu một "util" bắt đầu cần inject bean khác thì nó nên là `@Service`/`@Component` ở package phù hợp,
-không còn thuộc `util` nữa.
+Examples: `DateUtils.java`, `StringUtils.java` (if Apache Commons/Guava isn't enough), `SlugUtils.java`.
+If a "util" starts needing to inject another bean, it should become a `@Service`/`@Component` in a more
+appropriate package — it no longer belongs in `util`.

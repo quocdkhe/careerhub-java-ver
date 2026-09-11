@@ -1,9 +1,10 @@
 # messaging/dto
 
-Payload của message gửi/nhận qua RabbitMQ — khác với `dto/request` và `dto/response` (vốn dành cho REST
-API), vì message queue có schema và vòng đời riêng, có thể thay đổi độc lập với API HTTP.
+Payloads for messages sent/received over RabbitMQ — distinct from `dto/request` and `dto/response`
+(which are for the REST API), since the message queue has its own schema and lifecycle that can evolve
+independently from the HTTP API.
 
-Ví dụ: `CvScoringRequestMessage.java`, `CvScoringResultMessage.java`.
-Nên giữ các DTO này đơn giản (record), serialize bằng JSON, và version hóa nếu schema thay đổi về sau
-(ví dụ thêm field `version` trong payload) để không phá vỡ consumer/producer phía FastAPI khi một bên
-đổi trước.
+Examples: `CvScoringRequestMessage.java`, `CvScoringResultMessage.java`.
+Keep these DTOs simple (records), serialize as JSON, and version them if the schema changes later (e.g.
+add a `version` field to the payload) so one side changing first doesn't break the FastAPI
+producer/consumer.

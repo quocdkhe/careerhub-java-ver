@@ -1,10 +1,11 @@
 # entity
 
-JPA Entity — ánh xạ trực tiếp tới bảng trong PostgreSQL (`@Entity`, `@Table`).
-Tương đương `Entities/` trong `JobHunter.Domain` bên .NET cũ.
+JPA entities — mapped directly to PostgreSQL tables (`@Entity`, `@Table`).
+Equivalent to `Entities/` in `JobHunter.Domain` in the old .NET backend.
 
-Quy ước:
-- Có 1 `BaseEntity` chung (id, createdAt, updatedAt, ...) để các entity khác kế thừa.
-- Không đặt business logic phức tạp ở entity — entity chỉ mô tả dữ liệu và quan hệ (`@OneToMany`, `@ManyToOne`...).
-- Schema thật do Flyway (`src/main/resources/db/migration`) quản lý — entity phải khớp với migration,
-  không dựa vào Hibernate tự sinh bảng (`ddl-auto=validate`).
+Convention:
+- A shared `BaseEntity` (id, createdAt, updatedAt, ...) that other entities extend.
+- No complex business logic here — entities only describe data and relationships (`@OneToMany`,
+  `@ManyToOne`...).
+- The real schema is managed by Flyway (`src/main/resources/db/migration`) — entities must match the
+  migrations, not rely on Hibernate auto-generating tables (`ddl-auto=validate`).

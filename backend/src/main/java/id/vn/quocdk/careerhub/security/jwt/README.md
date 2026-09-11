@@ -1,10 +1,12 @@
 # security/jwt
 
-Xử lý JWT thuần túy.
+Pure JWT handling.
 
-- `JwtService.java` — sinh token (`generateAccessToken`, `generateRefreshToken`), verify, đọc claims.
-  Dùng thư viện `io.jsonwebtoken:jjwt-*` (chưa có sẵn trong `build.gradle.kts`, cần thêm khi triển khai).
-- `JwtAuthenticationFilter.java` — `OncePerRequestFilter`, đọc header `Authorization: Bearer <token>`,
-  set `SecurityContext` nếu token hợp lệ.
+- `JwtService.java` — generates tokens (`generateAccessToken`, `generateRefreshToken`), verifies them,
+  reads claims. Uses the `io.jsonwebtoken:jjwt-*` library (not yet in `build.gradle.kts`, add it when
+  implementing this).
+- `JwtAuthenticationFilter.java` — `OncePerRequestFilter`, reads the `Authorization: Bearer <token>`
+  header, sets the `SecurityContext` if the token is valid.
 
-Secret key và thời hạn token nên đọc từ `application.properties`/biến môi trường, không hardcode.
+The secret key and token lifetime should be read from `application.properties`/environment variables,
+never hardcoded.

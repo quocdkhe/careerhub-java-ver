@@ -1,6 +1,7 @@
 # messaging/producer
 
-Nơi gửi message vào RabbitMQ (`RabbitTemplate.convertAndSend(...)`).
+Where messages are sent into RabbitMQ (`RabbitTemplate.convertAndSend(...)`).
 
-Ví dụ: `CvScoringRequestProducer.java` — khi HR yêu cầu chấm điểm CV, service gọi producer này để đẩy
-job vào queue thay vì gọi FastAPI trực tiếp qua REST, giúp BE không bị block khi AI service xử lý chậm.
+Example: `CvScoringRequestProducer.java` — when an HR user requests CV scoring, the service calls this
+producer to push a job into the queue instead of calling FastAPI directly over REST, so the backend isn't
+blocked while the AI service processes slowly.

@@ -1,11 +1,11 @@
 # config
 
-Cấu hình bean cho toàn ứng dụng, dùng `@Configuration`.
+Bean configuration for the whole application, using `@Configuration`.
 
-Ví dụ file sẽ đặt ở đây:
-- `SecurityConfig.java` — cấu hình Spring Security (filter chain, CORS, JWT filter)
-- `RabbitMQConfig.java` — khai báo Exchange/Queue/Binding, `MessageConverter` (JSON)
-- `WebConfig.java` — CORS, interceptor, `ObjectMapper` tùy chỉnh
-- `OpenApiConfig.java` — cấu hình Swagger/OpenAPI (springdoc)
+Files expected here:
+- `SecurityConfig.java` — Spring Security configuration (filter chain, CORS, JWT filter)
+- `RabbitMQConfig.java` — Exchange/Queue/Binding declarations, JSON `MessageConverter`
+- `WebConfig.java` — CORS, interceptors, custom `ObjectMapper`
+- `OpenApiConfig.java` — Swagger/OpenAPI configuration (springdoc)
 
-Quy ước: mỗi file chỉ cấu hình **một** mối quan tâm (security, messaging, web...), không gộp chung.
+Convention: each file configures **one** concern (security, messaging, web...), don't mix them together.

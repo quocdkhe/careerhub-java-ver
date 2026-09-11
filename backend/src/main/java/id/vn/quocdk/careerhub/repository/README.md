@@ -1,8 +1,9 @@
 # repository
 
-Interface `JpaRepository<Entity, ID>` (Spring Data JPA) — tương đương tầng `Infrastructure/Persistence`
-(Repository pattern) bên .NET cũ, nhưng Spring Data tự sinh implementation, không cần viết tay.
+`JpaRepository<Entity, ID>` interfaces (Spring Data JPA) — equivalent to the `Infrastructure/Persistence`
+layer (Repository pattern) in the old .NET backend, except Spring Data generates the implementation
+automatically, no hand-written code needed.
 
-Quy ước đặt tên: `<Entity>Repository.java`, ví dụ `JobRepository.java`.
-Query phức tạp dùng `@Query` (JPQL) hoặc derived query method (`findByStatusAndCity(...)`).
-Không đặt business logic ở đây — chỉ truy vấn dữ liệu.
+Naming convention: `<Entity>Repository.java`, e.g. `JobRepository.java`.
+Complex queries use `@Query` (JPQL) or derived query methods (`findByStatusAndCity(...)`).
+No business logic here — data access only.

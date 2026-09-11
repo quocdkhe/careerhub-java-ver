@@ -1,11 +1,12 @@
 # exception
 
-Exception nghiệp vụ tùy chỉnh + xử lý lỗi tập trung.
+Custom business exceptions + centralized error handling.
 
-- `<Loai>Exception.java` — ví dụ `ResourceNotFoundException`, `DuplicateEmailException` (thường kế thừa
+- `<Type>Exception.java` — e.g. `ResourceNotFoundException`, `DuplicateEmailException` (usually extend
   `RuntimeException`).
-- `GlobalExceptionHandler.java` — dùng `@RestControllerAdvice` + `@ExceptionHandler` để bắt exception,
-  trả về response lỗi chuẩn hóa (status code, message, timestamp). Tương đương `ExceptionMiddleware.cs`
-  bên .NET cũ.
+- `GlobalExceptionHandler.java` — uses `@RestControllerAdvice` + `@ExceptionHandler` to catch exceptions
+  and return a standardized error response (status code, message, timestamp). Equivalent to
+  `ExceptionMiddleware.cs` in the old .NET backend.
 
-Controller/Service chỉ `throw` exception nghiệp vụ, không tự try/catch để format response ở từng chỗ.
+Controllers/services just `throw` business exceptions — no ad-hoc try/catch to format responses in each
+place.

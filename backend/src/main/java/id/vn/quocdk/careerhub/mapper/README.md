@@ -1,7 +1,8 @@
 # mapper
 
-Chuyển đổi Entity ↔ DTO, tách riêng khỏi service để service không lẫn lộn logic mapping với business logic.
+Converts Entity ↔ DTO, kept separate from `service` so business logic doesn't get tangled with mapping
+logic.
 
-Có thể viết tay (class `@Component` với method `toResponse(Entity e)`, `toEntity(Request r)`...)
-hoặc dùng MapStruct (`@Mapper(componentModel = "spring")`) để tự sinh code, tránh boilerplate khi
-số lượng field/entity tăng lên.
+Can be hand-written (a `@Component` class with `toResponse(Entity e)`, `toEntity(Request r)`...) or use
+MapStruct (`@Mapper(componentModel = "spring")`) to auto-generate the code, avoiding boilerplate as the
+number of fields/entities grows.

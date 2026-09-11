@@ -1,9 +1,10 @@
 # messaging/consumer
 
-Nơi lắng nghe message từ RabbitMQ (`@RabbitListener(queues = "...")`).
+Where messages are consumed from RabbitMQ (`@RabbitListener(queues = "...")`).
 
-Ví dụ: `CvScoringResultConsumer.java` — nhận kết quả chấm điểm 5D mà FastAPI trả về qua queue, lưu vào
-DB (qua service/repository) rồi bắn thông báo real-time cho HR qua WebSocket.
+Example: `CvScoringResultConsumer.java` — receives the 5D scoring result FastAPI returns via the queue,
+saves it to the DB (through service/repository), then pushes a real-time notification to HR over
+WebSocket.
 
-Dùng manual ack (`spring.rabbitmq.listener.simple.acknowledge-mode=manual`) để tránh mất message khi xử
-lý lỗi giữa chừng — nhớ `channel.basicAck(...)` / `basicNack(...)` tường minh.
+Uses manual ack (`spring.rabbitmq.listener.simple.acknowledge-mode=manual`) to avoid losing messages on
+partial failure — remember to call `channel.basicAck(...)` / `basicNack(...)` explicitly.

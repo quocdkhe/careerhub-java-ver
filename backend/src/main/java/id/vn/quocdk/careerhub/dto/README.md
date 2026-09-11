@@ -1,9 +1,11 @@
 # dto
 
-Data Transfer Object — dữ liệu đi qua API, **không** phải Entity (tránh lộ cấu trúc DB, tránh lỗi lazy-loading khi serialize).
+Data Transfer Object — data that crosses the API boundary, **not** an Entity (avoids leaking DB
+structure, avoids lazy-loading serialization errors).
 
-- `request/` — dữ liệu client gửi lên (`CreateJobRequest`, `LoginRequest`...), gắn annotation validate (`@NotBlank`, `@Email`...)
-- `response/` — dữ liệu trả về client (`JobResponse`, `PageResponse<T>`...)
+- `request/` — data the client sends (`CreateJobRequest`, `LoginRequest`...), annotated with validation
+  (`@NotBlank`, `@Email`...)
+- `response/` — data returned to the client (`JobResponse`, `PageResponse<T>`...)
 
-Nên dùng `record` (Java 17+) cho DTO bất biến thay vì class + Lombok khi có thể — ngắn gọn hơn.
-Việc map Entity ↔ DTO nằm ở package `mapper`, không map trực tiếp trong controller/service.
+Prefer `record` (Java 17+) for immutable DTOs over class + Lombok when possible — more concise.
+Entity ↔ DTO mapping lives in the `mapper` package, never mapped directly in controller/service.

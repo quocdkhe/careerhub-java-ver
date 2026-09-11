@@ -1,9 +1,9 @@
 # controller
 
-Tầng trình bày (Presentation layer) — tương đương `Controllers/` bên .NET cũ.
+Presentation layer — equivalent to `Controllers/` in the old .NET backend.
 
-Chỉ nhận request, validate (`@Valid`), gọi xuống `service`, trả `ResponseEntity<...>`.
-**Không** chứa business logic ở đây — logic thuộc về `service`.
+Only receives requests, validates (`@Valid`), delegates to `service`, and returns `ResponseEntity<...>`.
+**No** business logic here — that belongs in `service`.
 
-Quy ước đặt tên: `<Resource>Controller.java`, ví dụ `JobController.java`, `CandidateController.java`.
-Mỗi controller ánh xạ 1 resource REST (`/api/jobs`, `/api/candidates`...).
+Naming convention: `<Resource>Controller.java`, e.g. `JobController.java`, `CandidateController.java`.
+Each controller maps to one REST resource (`/api/jobs`, `/api/candidates`...).
