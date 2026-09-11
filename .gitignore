@@ -1,0 +1,3 @@
+# Root-level ignores (bo sung cho .gitignore trong tung sub-project)
+frontend/.env
+.DS_Store
