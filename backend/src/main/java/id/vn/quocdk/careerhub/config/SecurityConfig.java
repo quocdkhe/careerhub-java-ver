@@ -20,7 +20,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        // Swagger UI + OpenAPI docs
+                        // Swagger UI + OpenAPI docs (default UI + our custom themed page)
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

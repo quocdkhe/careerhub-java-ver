@@ -1,6 +1,12 @@
 spring.application.name=careerhub
 
 # ===================================================================
+# SWAGGER UI
+# ===================================================================
+# Default springdoc UI stays at /swagger-ui.html (light theme, no toggle).
+# Custom themed page with a dark/light toggle: /docs.html (static/docs.html)
+
+# ===================================================================
 # SERVER
 # ===================================================================
 server.port=8080
@@ -9,12 +15,11 @@ spring.web.error.include-binding-errors=always
 
 # ===================================================================
 # DATASOURCE - PostgreSQL
-# Original connection string: Host=localhost;Port=5432;Database=careerhub;Username=postgres;Password=jobhunter
-# Should be overridden with environment variables in real deployments (docker/k8s): SPRING_DATASOURCE_URL, ...
+# Copy this file to application.properties and fill in real local values.
 # ===================================================================
 spring.datasource.url=jdbc:postgresql://localhost:5432/careerhub
 spring.datasource.username=postgres
-spring.datasource.password=jobhunter
+spring.datasource.password=changeme
 spring.datasource.driver-class-name=org.postgresql.Driver
 
 # HikariCP connection pool
