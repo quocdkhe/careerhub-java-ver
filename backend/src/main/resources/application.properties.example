@@ -99,6 +99,16 @@ app.mail.from-name=${MAIL_FROM_NAME:JobHunter}
 google.oauth.client-id=${GOOGLE_OAUTH_CLIENT_ID:}
 
 # ===================================================================
+# S3 / R2 - avatar and file storage (Cloudflare R2, S3-compatible). Fill in real values via
+# environment variables, never commit real credentials here.
+# ===================================================================
+app.s3.api-endpoint=${S3_API_ENDPOINT:}
+app.s3.public-url=${S3_PUBLIC_URL:}
+app.s3.bucket-name=${S3_BUCKET_NAME:}
+app.s3.access-key=${S3_ACCESS_KEY:}
+app.s3.secret-key=${S3_SECRET_KEY:}
+
+# ===================================================================
 # JACKSON
 # ===================================================================
 # spring.jackson.default-property-inclusion=non_null

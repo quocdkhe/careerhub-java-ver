@@ -3,6 +3,7 @@ package id.vn.quocdk.careerhub.config;
 import id.vn.quocdk.careerhub.security.jwt.JwtAuthenticationFilter;
 import id.vn.quocdk.careerhub.security.jwt.JwtService;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -48,8 +49,13 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**").permitAll()
                         // Auth endpoints must be reachable without being authenticated yet
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/api/v1/users/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/users/register").permitAll()
                         .requestMatchers("/api/v1/ping").permitAll()
+                        // Admin-only user management — matches [Authorize(Roles = "Admin")] on
+                        // UserController.cs's GetUsers/DeleteUser/CreateUser.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/users").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/users/**").hasAuthority("ROLE_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
