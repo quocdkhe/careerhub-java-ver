@@ -50,6 +50,24 @@ spring.flyway.locations=classpath:db/migration
 spring.flyway.baseline-on-migrate=true
 
 # ===================================================================
+# JWT
+# ===================================================================
+jwt.secret=${JWT_SECRET:dev-only-secret-change-me-please-32-bytes-min}
+jwt.issuer=careerhub
+jwt.audience=careerhub-client
+jwt.access-token-expiration-minutes=15
+jwt.refresh-token-expiration-days=7
+jwt.reset-token-expiration-minutes=15
+jwt.cookie-secure=false
+jwt.cookie-same-site=Lax
+
+# ===================================================================
+# APP - links used in outgoing emails (password reset)
+# ===================================================================
+app.frontend-base-url=http://localhost:3000
+app.reset-password-path=/reset-password
+
+# ===================================================================
 # RABBITMQ - communication with the AI microservice (FastAPI)
 # ===================================================================
 # spring.rabbitmq.host=${RABBITMQ_HOST:localhost}
@@ -62,14 +80,23 @@ spring.flyway.baseline-on-migrate=true
 # spring.rabbitmq.listener.simple.retry.initial-interval=2000
 
 # ===================================================================
-# MAIL - email notifications (fill in real values via environment variables)
+# MAIL - email notifications (forgot/reset password). Fill in real values via
+# environment variables, never commit real SMTP credentials here.
 # ===================================================================
-# spring.mail.host=${MAIL_HOST:smtp.gmail.com}
-# spring.mail.port=${MAIL_PORT:587}
-# spring.mail.username=${MAIL_USERNAME:}
-# spring.mail.password=${MAIL_PASSWORD:}
-# spring.mail.properties.mail.smtp.auth=true
-# spring.mail.properties.mail.smtp.starttls.enable=true
+spring.mail.host=${MAIL_HOST:smtp.gmail.com}
+spring.mail.port=${MAIL_PORT:587}
+spring.mail.username=${MAIL_USERNAME:}
+spring.mail.password=${MAIL_PASSWORD:}
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+app.mail.from-email=${MAIL_FROM_EMAIL:}
+app.mail.from-name=${MAIL_FROM_NAME:JobHunter}
+
+# ===================================================================
+# GOOGLE OAUTH - frontend-only client ID, kept here for parity with the frontend config.
+# ===================================================================
+google.oauth.client-id=${GOOGLE_OAUTH_CLIENT_ID:}
 
 # ===================================================================
 # JACKSON

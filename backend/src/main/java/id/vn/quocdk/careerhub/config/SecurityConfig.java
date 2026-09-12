@@ -1,24 +1,42 @@
 package id.vn.quocdk.careerhub.config;
 
+import id.vn.quocdk.careerhub.security.jwt.JwtAuthenticationFilter;
+import id.vn.quocdk.careerhub.security.jwt.JwtService;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 /**
- * Minimal Spring Security configuration for early-stage API/Swagger testing.
+ * Spring Security configuration: stateless (JWT-in-httpOnly-cookie), no CSRF, no
+ * DaoAuthenticationProvider / UserDetailsService needed since login is a plain
+ * repository lookup + PasswordEncoder check in AuthServiceImpl.
  *
- * TODO: once the JWT filter is added (see the security.jwt package), replace the
- * "permitAll" rule for "/api/**" with real authorization rules
- * (authenticated(), hasRole(...), etc.).
+ * Equivalent to JwtConfiguration.cs in the old .NET backend.
  */
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            JwtService jwtService,
+            @Qualifier("corsConfigurationSource") CorsConfigurationSource corsConfigurationSource) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Swagger UI + OpenAPI docs (default UI + our custom themed page)
                         .requestMatchers(
@@ -28,10 +46,13 @@ public class SecurityConfig {
                         ).permitAll()
                         // Actuator health check (K8s probe)
                         .requestMatchers("/actuator/health/**").permitAll()
-                        // Demo API - will be tightened once JWT is in place
-                        .requestMatchers("/api/**").permitAll()
+                        // Auth endpoints must be reachable without being authenticated yet
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/users/register").permitAll()
+                        .requestMatchers("/api/v1/ping").permitAll()
                         .anyRequest().authenticated()
-                );
+                )
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 }
