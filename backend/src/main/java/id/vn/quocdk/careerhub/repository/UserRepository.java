@@ -1,6 +1,7 @@
 package id.vn.quocdk.careerhub.repository;
 
 import id.vn.quocdk.careerhub.entity.User;
+import id.vn.quocdk.careerhub.entity.UserRole;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -22,4 +23,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             + "or lower(u.name) like lower(concat('%', :search, '%')) "
             + "or lower(u.email) like lower(concat('%', :search, '%'))")
     Page<User> search(@Param("search") String search, Pageable pageable);
+
+    /**
+     * Equivalent to AdminCompanyRepository.GetCompanyRegistrationUsers in the old .NET
+     * backend — an HR user's company IS the "registration"; {@code status} filters on
+     * {@code company.status} (null = no filter).
+     */
+    @Query("select u from User u where u.role = :role and u.company is not null "
+            + "and (:status is null or u.company.status = :status) "
+            + "order by u.company.createdAt desc")
+    Page<User> findCompanyRegistrations(
+            @Param("role") UserRole role, @Param("status") Boolean status, Pageable pageable);
+
+    @Query("select u from User u where u.role = :role and u.company.id = :companyId")
+    Optional<User> findByRoleAndCompanyId(@Param("role") UserRole role, @Param("companyId") UUID companyId);
 }

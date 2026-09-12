@@ -50,7 +50,6 @@ import { useCurrentUser } from "@/hooks/use-current-user"
 import { useQueryClient } from "@tanstack/react-query"
 import { useChatUnreadCount } from "@/api/chat.api"
 import { useMarkAllNotificationsAsRead, useNotifications } from "@/api/notification.api"
-import { useNotificationHub } from "@/hooks/use-notification-hub"
 import { Badge } from "@/components/ui/badge"
 import { formatDistanceToNow } from "date-fns"
 import { vi } from "date-fns/locale"
@@ -314,14 +313,16 @@ function ChatNavButton({ role }: { role: NavUserData["role"] }) {
 }
 
 export function NotificationBell() {
-  const { data, isLoading } = useNotifications(1, 10)
+  const [open, setOpen] = React.useState(false)
+  // No auto-fetch on login/mount — only once the user actually opens the bell.
+  const { data, isLoading } = useNotifications(1, 10, { enabled: open })
   const markAllAsRead = useMarkAllNotificationsAsRead()
 
   const unreadCount = data?.data?.unreadCount ?? 0
   const notifications = data?.data?.notifications.items ?? []
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -407,8 +408,6 @@ export function NotificationBell() {
 
 function HeaderNavUser({ user }: { user: NavUserData }) {
   const displayName = getDisplayName(user)
-  const chatRole = user.role === "HR" ? "HR" : user.role === "Candidate" ? "Candidate" : null
-  useNotificationHub({ enabled: true, chatRole })
 
   return (
     <div className="flex items-center gap-1">

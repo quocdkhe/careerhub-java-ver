@@ -2,7 +2,9 @@
 
 Summary of the work done in this conversation (careerhub-java-version backend: JWT auth module,
 Google login, forgot/reset password, register moved to UserController, CORS, GET /users/me,
-role serialization fix, and a response-shape overhaul to strictly match the .NET API contract).
+role serialization fix, a response-shape overhaul to strictly match the .NET API contract,
+AdminController + Company entity, a frontend proxy.ts role-claim bug, and a still-unresolved
+"admin page stuck" bug — see the bottom of this file).
 
 ## Context
 
@@ -136,20 +138,117 @@ spec (docs/dotnet-openapi-spec.json, from the previous session) to keep the two 
   frontend expects, including `"errorCode": null` / `"data": null` actually appearing in the
   JSON rather than being omitted.
 
-## Open items / possible next steps
+## (Later the same day) UserController grew, AdminController + Company shipped
 
-- `UserController` is still missing `GET /` (list users), `PUT /me` (update), `DELETE /{id}`,
-  `POST /` (admin create), `POST /avatar` — all present in the old `UserController.cs` but not
-  ported yet.
-- Company/Job/Cv entities and relationships still not ported (blocks `isCompanyActive` ever
-  being non-null, and blocks most of the other 80-odd endpoints in
-  `docs/dotnet-openapi-spec.json`).
-- `CorsConfig` only allows localhost — add the production domain pattern once there's an actual
-  deployment target.
-- Every other controller in the old backend (Admin, Company, Job, Cv, HR*, Notification,
-  Feedback, Chat/Hubs, TalentSearch) still needs the same "wrap every response in ApiResponse"
-  treatment from day one — worth keeping in mind so this class of bug doesn't recur per
-  controller.
-- Consider whether `ApiResponse.success(...)`/`.message(...)` should become the *only* way
-  controllers build success responses (e.g. a small base controller helper) to make the
-  "every endpoint wraps in ResponseBase" invariant harder to accidentally violate again.
+By the time the work below started, `UserController`/`UserService` had already grown beyond the
+morning's summary — `GET /` (list, paged/searchable), `PUT /me`, `DELETE /{id}`, `POST /`
+(admin create), `POST /avatar` (via a new `FileService`/S3 upload) all exist now. Not fully
+narrated turn-by-turn in this file, but present in the working tree.
+
+### AdminController.cs ported (company registrations + tax-code lookup)
+
+- New `entity/Company.java` (name, websiteUrl, taxCode, country, companyType, status,
+  logoUrl, coverPhotoUrl, ercFileUrl, overview, benefits, teamSize, slug — branches/jobs/
+  team-photos deferred) + `company` (`@ManyToOne`) added to `User.java`.
+- `V2__company.sql`: `companies` table + `users.company_id` FK.
+- `VietQrBusinessService`/`impl` — real unauthenticated call to `api.vietqr.io`'s business
+  lookup via `RestClient` (confirmed no API key needed, matches the old `VietQrBusinessService.cs`
+  exactly); 429→`TooManyRequestsException`, 404→`NoSuchElementException`.
+- `AdminCompanyService`/`impl` — registrations list (paged, `pending`/`approved` filter via
+  `UserRepository.findCompanyRegistrations`, since an HR user's `company` *is* the
+  "registration", same modeling as `AdminCompanyRepository.cs`), detail, approve (flips
+  `company.status`, best-effort approval email), direct HR+company creation (slug via a ported
+  `SlugGenerator`), tax-code passthrough.
+- `AdminController` — `/api/v1/admin/**`, gated on `ROLE_ADMIN` in `SecurityConfig`.
+- Bug found+fixed: `MissingServletRequestParameterException` / `MethodArgumentTypeMismatchException`
+  (missing `?taxCode=`, non-UUID path variable) fell through the catch-all to a generic 500 —
+  added explicit handlers so both correctly 400 now.
+- Verified live end-to-end incl. a **real** VietQR lookup (Vietcombank's tax code returned
+  actual business data).
+
+### Frontend: notification bell — added SignalR, then explicitly told to remove it
+
+- First pass wrongly added a SignalR-flavored "lazy fetch + `onNotification` push" layer to
+  the bell (`use-notification-hub.ts` gained an `onNotification` callback). **Corrected**: the
+  Java backend has no SignalR hub at all, so this was reverted in full — `use-notification-hub.ts`
+  restored to its original state (it's still legitimately used elsewhere, by chat pages/HR
+  layout, untouched). The bell (`NotificationBell` in `nav-user.tsx`) now does exactly: click →
+  `useNotifications(1, 10, { enabled: open })` → render, nothing else. `useNotifications` keeping
+  its `{ enabled }` option is the one bit that stuck, since "fetch only when the bell opens" was
+  the actual ask both times.
+
+### Frontend: `/admin` redirect bug — proxy.ts read the wrong JWT claim
+
+- Reported symptom: `/users/me` confirmed `role: "Admin"`, but visiting `/admin` still bounced
+  to `/`.
+- Root cause: `proxy.ts` decoded the JWT expecting .NET's old claim key
+  (`http://schemas.microsoft.com/ws/2008/06/identity/claims/role`, value `"Admin"`). The Java
+  `JwtService` puts the role under a plain `"role"` claim, valued `"ADMIN"` (uppercase —
+  deliberately kept uppercase in the JWT for Spring's `ROLE_*` convention, unlike the `"Admin"`
+  casing used in REST response bodies via `UserRole.getLabel()`).
+- Fixed: `ROLE_CLAIM = "role"`, admin check `!== "ADMIN"`. Verified by decoding a real
+  Java-issued JWT with both the old and new logic (old: `null`; new: `"ADMIN"`, check passes).
+
+### Attempted fix for "admin page stuck" — reverted, did not solve it
+
+- Given `page`/`limit` int `@RequestParam`s on `/api/v1/admin/company-registrations` failing
+  with *"Name for argument of type [int] not specified... compiler uses the '-parameters' flag"*,
+  added `tasks.withType<JavaCompile> { options.compilerArgs.add("-parameters") }` to
+  `build.gradle.kts`. Verified via `javap` that parameter names were embedded in bytecode, and
+  that the exact failing request (`?page=1&limit=10`) then returned 200.
+- Separately (suspecting the real "FE stuck" cause was an expired-token 403 the frontend's
+  axios interceptor can't recover from, since it only retries `/auth/refresh` on 401, not 403 —
+  and Spring Security's default fallback returns 403 for both "not authenticated" and "wrong
+  role" when no custom `AuthenticationEntryPoint` is registered), added a custom
+  `authenticationEntryPoint`/`accessDeniedHandler` pair to `SecurityConfig` returning proper
+  401 vs 403 with `ApiResponse`-shaped bodies. Hit and fixed a real snag along the way (Spring
+  Boot 4 defaults to a Jackson 3 `tools.jackson.databind.ObjectMapper`, not the classic Jackson
+  2 one — injecting `com.fasterxml.jackson.databind.ObjectMapper` as a bean failed to resolve).
+  Verified live: no cookie → 401, garbage/expired cookie → 401, wrong role → 403, real admin →
+  200, all with correct bodies.
+- **User reported this did not fix the actual problem.** Both changes were reverted at the
+  user's explicit request:
+  - `build.gradle.kts`: `git checkout --` back to HEAD (the `-parameters` flag is gone again —
+    this **reintroduces** the verified `page`/`limit` int-binding 400 error on
+    `/api/v1/admin/company-registrations` and presumably any other endpoint with a primitive
+    `@RequestParam`/`@PathVariable`).
+  - `SecurityConfig.java`: manually stripped just the `exceptionHandling` block/`writeJsonError`
+    method (not a blind `git checkout`, since that file's diff also contained the
+    `/api/v1/admin/**` → `ROLE_ADMIN` matcher from the AdminController work above — that line
+    was deliberately kept, since removing it would've reopened admin endpoints to any
+    authenticated user, an unrelated regression). Back to: no custom entry
+    point/access-denied handler, so unauthenticated **and** wrong-role requests both 403 again.
+
+## Leftover bugs (unresolved as of this writing)
+
+1. **The actual "/admin page stuck" bug is still unidentified.** Confirmed NOT fully explained
+   by: the proxy.ts role-claim mismatch (fixed, verified separately), the `-parameters` compiler
+   flag (fixed, verified separately, then reverted), or the 401-vs-403 entry point mismatch
+   (fixed, verified separately, then reverted since it "didn't work"). Next session should get
+   the *exact* symptom from the user again (what does "stuck" look like — infinite spinner?
+   blank page? a specific error toast? does the Network tab show the request never completing,
+   completing with an unexpected body, or completing fine but the UI just not updating?) before
+   guessing at more backend fixes. Worth checking the frontend's `useCompanyRegistrationsQuery`/
+   loading-state handling and whether the admin page even calls the right hook/params shape.
+2. **Reintroduced**: `GET /api/v1/admin/company-registrations?page=1&limit=10` (and likely other
+   endpoints with primitive `@RequestParam`/`@PathVariable`, e.g. `GET /api/v1/users?page=&pageSize=`)
+   will 400 again with the javac `-parameters` reflection error, since that fix was reverted.
+   Re-apply `tasks.withType<JavaCompile> { options.compilerArgs.add("-parameters") }` in
+   `build.gradle.kts` if/when this comes back up — it was a real, narrowly-scoped fix.
+3. **Reintroduced**: unauthenticated and wrong-role requests on protected routes both return
+   403 (not 401 for "no/invalid token" vs 403 for "wrong role"), since the custom
+   entry-point/access-denied-handler was reverted. If the frontend's axios 401-triggered
+   refresh-retry logic (`src/api/api.ts`) turns out to matter for the real bug, this is where
+   to look again — but confirm the actual symptom first (see #1).
+4. **Pre-existing, unrelated, not yet fixed**: `GET /api/v1/users?page=&pageSize=&search=`
+   500s with `function lower(bytea) does not exist` — Hibernate/Postgres can't infer the type
+   of a null `:search` JPQL parameter compared with `is null` in
+   `UserRepository.search`. Needs splitting into two `@Query` variants or an explicit cast.
+5. `UserController` still missing nothing structurally at this point (register/me/update/
+   delete/create/avatar/list all exist) but `AdminController` only covers company registrations
+   — Job/Cv/HR*/Notification/Feedback/Chat/TalentSearch controllers from the old backend are
+   still unported.
+6. Company/Job/Cv relationships still incomplete (`isCompanyActive` in `CurrentUserResponse`
+   stays `null` forever until Company↔Job is wired up further).
+7. `CorsConfig` still localhost-only — add the production domain pattern before any real
+   deployment.

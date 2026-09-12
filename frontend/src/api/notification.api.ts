@@ -21,10 +21,11 @@ export const notificationApi = {
   },
 };
 
-export function useNotifications(page = 1, pageSize = 10) {
+export function useNotifications(page = 1, pageSize = 10, options?: { enabled?: boolean }) {
   return useQuery<ResponseEntity<NotificationListDto>>({
     queryKey: notificationKeys.list(page, pageSize),
     queryFn: () => notificationApi.getNotifications(page, pageSize),
+    enabled: options?.enabled ?? true,
   });
 }
 

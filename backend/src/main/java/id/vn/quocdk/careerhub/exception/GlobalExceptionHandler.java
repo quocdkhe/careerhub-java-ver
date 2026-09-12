@@ -7,8 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -55,6 +57,16 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, message, "BAD_REQUEST");
     }
 
+    /**
+     * A required @RequestParam/@PathVariable is missing or has the wrong type
+     * (e.g. "check-tax-code" called without "taxCode", or a non-UUID path variable).
+     */
+    @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Object>> handleMissingOrInvalidParameter(Exception ex) {
+        log.error("Unhandled exception", ex);
+        return body(HttpStatus.BAD_REQUEST, ex.getMessage(), "BAD_REQUEST");
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiResponse<Object>> handleConflict(IllegalStateException ex) {
         log.error("Unhandled exception", ex);
@@ -71,6 +83,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleInvalidCredentials(InvalidCredentialsException ex) {
         log.error("Unhandled exception", ex);
         return body(HttpStatus.UNAUTHORIZED, ex.getMessage(), "UNAUTHORIZED");
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse<Object>> handleTooManyRequests(TooManyRequestsException ex) {
+        log.error("Unhandled exception", ex);
+        return body(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), "TOO_MANY_REQUESTS");
     }
 
     @ExceptionHandler(Exception.class)

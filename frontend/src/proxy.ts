@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 
-// The backend issues claims via System.Security.Claims.ClaimTypes.Role
-// directly (see AuthUseCase.GenerateAccessToken), so the JWT payload key is
-// the full URI, not a short "role" claim.
-const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"
+// The backend (JwtService.generateAccessToken) issues a plain "role" claim, uppercase
+// (ADMIN/HR/CANDIDATE — the enum name), matching Spring Security's ROLE_* convention. This
+// is NOT the same casing as the "role" field in API response bodies (UserRole.getLabel()
+// produces "Admin"/"HR"/"Candidate" there) — the JWT and the REST DTOs deliberately differ.
+const ROLE_CLAIM = "role"
 
 // Optimistic-only check: decodes the access_token payload without verifying
 // its signature — the signing secret lives on the backend, not here. This is
@@ -43,7 +44,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/", req.url))
   }
 
-  if (isAdminRoute && decodeRole(token) !== "Admin") {
+  if (isAdminRoute && decodeRole(token) !== "ADMIN") {
     return NextResponse.redirect(new URL("/", req.url))
   }
 
