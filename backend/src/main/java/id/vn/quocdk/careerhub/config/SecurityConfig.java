@@ -1,5 +1,7 @@
 package id.vn.quocdk.careerhub.config;
 
+import id.vn.quocdk.careerhub.security.jwt.JwtAccessDeniedHandler;
+import id.vn.quocdk.careerhub.security.jwt.JwtAuthenticationEntryPoint;
 import id.vn.quocdk.careerhub.security.jwt.JwtAuthenticationFilter;
 import id.vn.quocdk.careerhub.security.jwt.JwtService;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -61,6 +63,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
                         .anyRequest().authenticated()
                 )
+                .exceptionHandling(exceptionHandling -> exceptionHandling
+                        .authenticationEntryPoint(new JwtAuthenticationEntryPoint())
+                        .accessDeniedHandler(new JwtAccessDeniedHandler()))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

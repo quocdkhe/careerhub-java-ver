@@ -9,6 +9,7 @@ import id.vn.quocdk.careerhub.exception.InvalidCredentialsException;
 import id.vn.quocdk.careerhub.security.jwt.CookieUtil;
 import id.vn.quocdk.careerhub.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -59,8 +60,11 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Rotate the refresh token and issue a new access token")
+    @Operation(summary = "Rotate the refresh token and issue a new access token",
+            description = "The refresh_token httpOnly cookie is read automatically from the browser; "
+                    + "no manual input is required.")
     public ResponseEntity<ApiResponse<String>> refresh(
+            @Parameter(hidden = true)
             @CookieValue(name = CookieUtil.REFRESH_TOKEN_COOKIE, required = false) String refreshToken,
             HttpServletResponse response) {
         if (refreshToken == null || refreshToken.isBlank()) {
@@ -74,6 +78,7 @@ public class AuthController {
     @PostMapping("/logout")
     @Operation(summary = "Revoke the refresh token and clear auth cookies")
     public ResponseEntity<ApiResponse<String>> logout(
+            @Parameter(hidden = true)
             @CookieValue(name = CookieUtil.REFRESH_TOKEN_COOKIE, required = false) String refreshToken,
             HttpServletResponse response) {
         authService.logout(refreshToken);

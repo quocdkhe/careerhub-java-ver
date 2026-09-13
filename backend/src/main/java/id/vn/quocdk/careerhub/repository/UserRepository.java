@@ -19,9 +19,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u from User u where u.googleId = :googleId or u.email = :email")
     Optional<User> findByGoogleIdOrEmail(@Param("googleId") String googleId, @Param("email") String email);
 
-    @Query("select u from User u where :search is null "
-            + "or lower(u.name) like lower(concat('%', :search, '%')) "
-            + "or lower(u.email) like lower(concat('%', :search, '%'))")
+    @Query("select u from User u where u.isDelete = false "
+            + "and (cast(:search as string) is null "
+            + "or lower(u.name) like lower(concat('%', cast(:search as string), '%')) "
+            + "or lower(u.email) like lower(concat('%', cast(:search as string), '%')))")
     Page<User> search(@Param("search") String search, Pageable pageable);
 
     /**
