@@ -12,8 +12,8 @@ import lombok.experimental.SuperBuilder;
 /**
  * Equivalent to Company.cs (JobHunter.Domain.Entities) in the old .NET backend.
  *
- * Only the columns needed so far are ported (CompanyBranches/Jobs/Users collections and
- * TeamPhotoUrls jsonb are left out until those features are ported).
+ * CompanyBranches are ported as {@link CompanyBranch} (see {@code company_id} FK there);
+ * the Jobs/Users collections are still left out until those features are ported.
  */
 @Getter
 @Setter
@@ -60,4 +60,13 @@ public class Company extends BaseEntity {
 
     @Column(unique = true)
     private String slug;
+
+    /**
+     * JSON-serialized {@code List<String>} of team photo URLs — equivalent to the .NET
+     * side's {@code JsonDocument TeamPhotoUrls} (jsonb column), stored as plain text and
+     * (de)serialized in {@code HrCompanyServiceImpl} to avoid a jsonb Hibernate type
+     * dependency for a single column.
+     */
+    @Column(name = "team_photo_urls", columnDefinition = "TEXT")
+    private String teamPhotoUrls;
 }

@@ -61,6 +61,9 @@ public class SecurityConfig {
                         // Admin-only — matches the class-level [Authorize(Roles = "Admin")] on
                         // AdminController.cs.
                         .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
+                        // HR-only — matches the class-level [Authorize(Roles = "HR")] on
+                        // HrCompanyController.cs.
+                        .requestMatchers("/api/v1/hr/company/**").hasAuthority("ROLE_HR")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptionHandling -> exceptionHandling
