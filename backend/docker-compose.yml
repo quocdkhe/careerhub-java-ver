@@ -1,22 +1,20 @@
 # DEV ONLY: moi cau hinh o day chi dung cho local. Production dung Neon Postgres + Cloudflare R2.
 services:
   postgres:
-    build:
-      context: ./docker/postgres
-      dockerfile: Dockerfile
-    image: careerhub-postgres:18
+    image: pgvector/pgvector:pg17
     container_name: careerhub-postgres
-    restart: unless-stopped
+    restart: "no"
     environment:
-      POSTGRES_DB: careerhub
+      POSTGRES_DB: postgres
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d careerhub"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,7 +22,7 @@ services:
   minio:
     image: cgr.dev/chainguard/minio:latest
     container_name: careerhub-minio
-    restart: unless-stopped
+    restart: "no"
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -41,6 +39,7 @@ services:
       context: ./docker/minio-init
     image: careerhub-minio-init:latest
     container_name: careerhub-minio-init
+    restart: "no"
     depends_on:
       - minio
     entrypoint: >

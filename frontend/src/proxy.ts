@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 
-// The backend (JwtService.generateAccessToken) issues a plain "role" claim, uppercase
-// (ADMIN/HR/CANDIDATE — the enum name), matching Spring Security's ROLE_* convention. This
-// is NOT the same casing as the "role" field in API response bodies (UserRole.getLabel()
-// produces "Admin"/"HR"/"Candidate" there) — the JWT and the REST DTOs deliberately differ.
-const ROLE_CLAIM = "role"
+// .NET may serialize ClaimTypes.Role using its full URI claim name, while the
+// Java backend uses the short "role" claim. Accept both token formats.
+const ROLE_CLAIMS = [
+  "role",
+  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
+]
 
 // Optimistic-only check: decodes the access_token payload without verifying
 // its signature — the signing secret lives on the backend, not here. This is
@@ -15,7 +16,10 @@ function decodeRole(token: string): string | null {
   try {
     const payload = token.split(".")[1]
     const json = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8"))
-    return json[ROLE_CLAIM] ?? null
+    const role = ROLE_CLAIMS.map((claim) => json[claim]).find(
+      (value) => typeof value === "string" && value.length > 0,
+    )
+    return typeof role === "string" ? role.toUpperCase() : null
   } catch {
     return null
   }
