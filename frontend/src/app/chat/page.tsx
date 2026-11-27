@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useState, useCallback } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -19,8 +19,6 @@ import {
   useStartCandidateConversation,
 } from "@/api/chat.api"
 import { useMyApplicationsQuery } from "@/api/job-application.api"
-import { useChatHub } from "@/hooks/use-chat-hub"
-import { useNotificationHub } from "@/hooks/use-notification-hub"
 import { MessageDto } from "@/types/chat"
 import { ResponseEntity, PageResult } from "@/types/base"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -71,24 +69,6 @@ function CandidateChatContainer() {
   const sendMutation = useSendCandidateMessage(selectedId || "", user?.id)
   const { mutate: markAsRead } = useMarkCandidateAsRead()
   const startConversationMutation = useStartCandidateConversation()
-
-  // Real-time hook with callback to mark as read immediately
-  const handleIncomingMessage = useCallback(() => {
-    if (selectedId) {
-      markAsRead(selectedId, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: chatKeys.candidateConversationsList() })
-          queryClient.invalidateQueries({ queryKey: chatKeys.unreadCount("Candidate") })
-        },
-      })
-    }
-  }, [selectedId, markAsRead, queryClient])
-
-  const { isConnected } = useChatHub(selectedId, "Candidate", handleIncomingMessage)
-
-  // Keeps the conversation list (and its unread badges) live even for threads that
-  // aren't the currently open one — useChatHub only tracks the joined conversation.
-  useNotificationHub({ enabled: true, chatRole: "Candidate" })
 
   const conversations = conversationsData?.data?.items || []
   const messages = messagesData?.data?.items || []
@@ -298,12 +278,6 @@ function CandidateChatContainer() {
                       <Skeleton className="h-3 w-48" />
                     </div>
                   )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="text-xs text-muted-foreground">
-                    {isConnected ? "Đã kết nối" : "Đang kết nối..."}
-                  </span>
                 </div>
               </div>
 

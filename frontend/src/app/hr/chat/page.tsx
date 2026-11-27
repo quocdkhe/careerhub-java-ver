@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useCallback, useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -18,7 +18,6 @@ import {
 } from "@/api/chat.api"
 import { MessageDto } from "@/types/chat"
 import { ResponseEntity, PageResult } from "@/types/base"
-import { useChatHub } from "@/hooks/use-chat-hub"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -61,24 +60,6 @@ function HRChatContainer() {
   const { data: messagesData, isLoading: isLoadingMessages } = useHrMessages(selectedId)
   const sendMutation = useSendHrMessage(selectedId || "", user?.id)
   const { mutate: markAsRead } = useMarkHrAsRead()
-
-  const handleIncomingMessage = useCallback(
-    (message: MessageDto) => {
-      markAsRead(message.conversationId, {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: chatKeys.hrConversationsList() })
-          queryClient.invalidateQueries({ queryKey: chatKeys.unreadCount("HR") })
-        },
-      })
-    },
-    [markAsRead, queryClient],
-  )
-
-  // Real-time hook connection; also marks the open thread read on each live message
-  const { isConnected } = useChatHub(selectedId, "HR", handleIncomingMessage)
-
-  // Conversation-list liveness for threads other than the open one comes from
-  // useNotificationHub in the HR layout, which wraps this page too.
 
   const conversations = conversationsData?.data?.items || []
   const messages = messagesData?.data?.items || []
@@ -256,12 +237,6 @@ function HRChatContainer() {
                     <Skeleton className="h-3 w-48" />
                   </div>
                 )}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-xs text-muted-foreground">
-                  {isConnected ? "Đã kết nối" : "Đang kết nối..."}
-                </span>
               </div>
             </div>
 

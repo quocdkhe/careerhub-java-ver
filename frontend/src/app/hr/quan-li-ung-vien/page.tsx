@@ -118,9 +118,8 @@ function CandidateManagementContainer() {
   const selectedJobId = selectedJob?.id ?? null
 
   // Deep-linked from a notification (e.g. "?jobId=..." after a new application or a
-  // completed AI score). The relevant queries are already invalidated the moment the
-  // notification's live push arrives (see useNotificationHub) — this is only used to
-  // tell CandidateManagementPanel which job to auto-select once its list loads.
+  // completed AI score). Used to tell CandidateManagementPanel which job to auto-select
+  // once its list loads.
   const jobIdFromUrl = searchParams.get("jobId")
 
   const { data, error, isFetching, isLoading } =

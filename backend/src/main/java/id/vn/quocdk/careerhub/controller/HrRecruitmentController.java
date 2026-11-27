@@ -1,20 +1,26 @@
 package id.vn.quocdk.careerhub.controller;
 
+import id.vn.quocdk.careerhub.dto.request.UpdateApplicationStatusRequest;
 import id.vn.quocdk.careerhub.dto.response.ApiResponse;
 import id.vn.quocdk.careerhub.dto.response.ApplicationDetailResponse;
 import id.vn.quocdk.careerhub.dto.response.CandidateResponse;
+import id.vn.quocdk.careerhub.dto.response.HrDashboardResponse;
 import id.vn.quocdk.careerhub.dto.response.JobItemResponse;
 import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.security.UserPrincipal;
+import id.vn.quocdk.careerhub.service.HrDashboardService;
 import id.vn.quocdk.careerhub.service.HrRecruitmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,9 +32,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class HrRecruitmentController {
 
     private final HrRecruitmentService hrRecruitmentService;
+    private final HrDashboardService hrDashboardService;
 
-    public HrRecruitmentController(HrRecruitmentService hrRecruitmentService) {
+    public HrRecruitmentController(
+            HrRecruitmentService hrRecruitmentService,
+            HrDashboardService hrDashboardService) {
         this.hrRecruitmentService = hrRecruitmentService;
+        this.hrDashboardService = hrDashboardService;
+    }
+
+    @GetMapping("/dashboard")
+    @Operation(summary = "Get HR recruitment dashboard metrics")
+    public ResponseEntity<ApiResponse<HrDashboardResponse>> getDashboard(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(name = "from", required = false) String from,
+            @RequestParam(name = "to", required = false) String to,
+            @RequestParam(name = "jobId", required = false) UUID jobId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                hrDashboardService.getDashboard(principal.id(), from, to, jobId)));
     }
 
     @GetMapping("/jobs/application-summary")
@@ -63,5 +84,15 @@ public class HrRecruitmentController {
             @PathVariable("applicationId") UUID applicationId) {
         return ResponseEntity.ok(ApiResponse.success(
                 hrRecruitmentService.getApplicationDetail(principal.id(), applicationId)));
+    }
+
+    @PostMapping("/applications/{applicationId}/status")
+    @Operation(summary = "Update application status")
+    public ResponseEntity<ApiResponse<Object>> updateApplicationStatus(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("applicationId") UUID applicationId,
+            @Valid @RequestBody UpdateApplicationStatusRequest request) {
+        hrRecruitmentService.updateApplicationStatus(principal.id(), applicationId, request.getStatus());
+        return ResponseEntity.ok(ApiResponse.message("Cập nhật trạng thái đơn ứng tuyển thành công"));
     }
 }

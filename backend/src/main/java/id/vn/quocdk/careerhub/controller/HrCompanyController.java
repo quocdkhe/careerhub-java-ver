@@ -122,7 +122,7 @@ public class HrCompanyController {
         return ResponseEntity.ok(ApiResponse.success(hrCompanyService.getGeneralInfo(principal.id())));
     }
 
-    @GetMapping("/branch/getbyUid")
+    @GetMapping({"/branch/getbyUid", "/branch/getbyUId"})
     @Operation(summary = "List branches (id + name only); 404s if the company has none")
     public ResponseEntity<ApiResponse<List<BranchResponse>>> getBranchesByUserId(
             @AuthenticationPrincipal UserPrincipal principal) {

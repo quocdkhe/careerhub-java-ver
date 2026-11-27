@@ -73,8 +73,8 @@ public class Job extends BaseEntity {
     @Column(name = "parsed_jd", columnDefinition = "jsonb")
     private String parsedJd;
 
-    @Column(name = "jd_embedding", columnDefinition = "vector")
-    private float[] jdEmbedding;
+    @Column(name = "jd_embedding", columnDefinition = "vector", insertable = false, updatable = false)
+    private String jdEmbedding;
 
     @Column(columnDefinition = "TEXT")
     private String currency;

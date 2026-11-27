@@ -19,7 +19,7 @@
 - [✅] `GET /api/admin/check-tax-code` — `CheckTaxCode`
 ### AdminDashboard
 
-- [⬜] `GET /api/admin/dashboard` — `GetDashboard`
+- [✅] `GET /api/admin/dashboard` — `GetDashboard`
 ### AdminFeedback
 
 - [✅] `GET /api/admin/feedbacks` — `GetFeedbacks`
@@ -35,11 +35,11 @@
 ### Candidate
 
 - [✅] `GET /api/candidate/resumes` — `GetResumes`
-- [⬜] `POST /api/candidate/resumes` — `UploadResume` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
+- [✅] `POST /api/candidate/resumes` — `UploadResume` *(upload S3 + lưu DB; AI parsing qua RabbitMQ xử lý sau)*
 - [✅] `PATCH /api/candidate/resumes/{resumeId}/status` — `ToggleStatus`
 - [✅] `PATCH /api/candidate/resumes/{resumeId}/public` — `UpdateResumePublicStatus`
 - [✅] `DELETE /api/candidate/resumes/{resumeId}` — `DeleteResume`
-- [⬜] `POST /api/candidate/applications` — `ApplyJob` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
+- [✅] `POST /api/candidate/applications` — `ApplyJob` *(lưu DB + notification cho HR; AI scoring qua RabbitMQ xử lý sau)*
 - [✅] `GET /api/candidate/applications/{jobId}/status` — `GetApplicationStatus`
 - [✅] `DELETE /api/candidate/applications/{applicationId}` — `WithdrawApplication`
 - [✅] `POST /api/candidate/following/jobs/{jobId}` — `ToggleJobLike`
@@ -55,8 +55,8 @@
 - [⬜] `GET /api/candidate/conversations/unread-count` — `GetUnreadCount` — **XỬ LÝ SAU:** chat / realtime
 ### Company
 
-- [⬜] `POST /api/companies/register` — `RegisterHrCompany` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
-- [⬜] `POST /api/companies/upload-erc` — `UploadErcFile` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp
+- [✅] `POST /api/companies/register` — `RegisterHrCompany`
+- [✅] `POST /api/companies/upload-erc` — `UploadErcFile`
 - [✅] `GET /api/companies/top` — `GetTopCompanies`
 - [✅] `GET /api/companies` — `GetCompanies`
 - [✅] `GET /api/companies/{slug}` — `GetCompanyBySlug`
@@ -75,13 +75,13 @@
 - [✅] `POST /api/feedbacks` — `CreateFeedback`
 ### HRRecruitment
 
-- [⬜] `GET /api/hr/dashboard` — `GetDashboard`
+- [✅] `GET /api/hr/dashboard` — `GetDashboard`
 - [✅] `GET /api/hr/jobs/application-summary` — `GetJobs`
 - [✅] `GET /api/hr/jobs/{jobId}/candidates` — `GetCandidates`
 - [✅] `GET /api/hr/applications/{applicationId}` — `GetApplicationDetail` *(đọc DB/cached score; lazy AI scoring xử lý sau)*
-- [⬜] `POST /api/hr/applications/{applicationId}/rescore` — `RescoreApplication` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
-- [⬜] `POST /api/hr/applications/{applicationId}/narrative` — `GenerateNarrative` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
-- [⬜] `POST /api/hr/applications/{applicationId}/status` — `UpdateApplicationStatus` — **XỬ LÝ SAU:** side-effect / xử lý nền cần đối chiếu
+- [⬜] `POST /api/hr/applications/{applicationId}/rescore` — `RescoreApplication` — **XỬ LÝ SAU:** AI scoring qua RabbitMQ
+- [⬜] `POST /api/hr/applications/{applicationId}/narrative` — `GenerateNarrative` — **XỬ LÝ SAU:** AI narrative / RabbitMQ
+- [✅] `POST /api/hr/applications/{applicationId}/status` — `UpdateApplicationStatus`
 ### HrChat
 
 - [⬜] `POST /api/hr/applications/{applicationId}/conversation` — `StartConversation` — **XỬ LÝ SAU:** chat / realtime
@@ -166,7 +166,8 @@
 ## Các đầu việc còn mở theo ghi chú sep11–sep13
 
 - [x] Port toàn bộ 44 CRUD endpoints còn lại (Feedback, AdminFeedback, Public Company, Candidate CV Builder, Candidate Resumes/Applications/Following, HrJob & Taxonomy, Public Job, HrTalentSearch, HRRecruitment read).
-- [ ] Port các endpoints phi-CRUD còn `⬜`: Dashboards (`GET /api/admin/dashboard`, `GET /api/hr/dashboard`), đăng ký công ty/upload ERC, upload resume/apply job/rescore/narrative/update application status, và tích hợp AI parsing/scoring nền cho `CreateJob`/`UpdateJob`/`UpdateScoreWeights`/`GetApplicationDetail`.
+- [x] Port các endpoints phi-CRUD phần đồng bộ/DB/S3: Dashboards (`GET /api/admin/dashboard`, `GET /api/hr/dashboard`), đăng ký công ty/upload ERC (`POST /api/companies/register`, `POST /api/companies/upload-erc`), upload resume (`POST /api/candidate/resumes`), apply job (`POST /api/candidate/applications`), và cập nhật trạng thái đơn (`POST /api/hr/applications/{applicationId}/status`).
+- [ ] Tích hợp AI parsing/scoring/narrative nền qua RabbitMQ cho `UploadResume`, `ApplyJob`, `CreateJob`/`UpdateJob`/`UpdateScoreWeights`/`GetApplicationDetail`, `RescoreApplication`, `GenerateNarrative`.
 - [ ] Hoàn thành chat/notification realtime (REST + hubs) bằng kiến trúc tương thích đã chọn.
 - [ ] Port company và quan hệ user/company/jobs/CV; hiện `isCompanyActive` trong `GET /api/v1/users/me` còn `null` cho đến khi quan hệ được hoàn tất (sep12–sep13).
 - [x] Port validation, phân quyền, status/error shape `ResponseBase<T>` (`GlobalExceptionHandler`) và query/pagination cho các CRUD endpoints đã port.

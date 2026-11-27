@@ -4,7 +4,6 @@ import { AppSidebar } from "@/components/dashboard/app-sidebar"
 import { SiteHeader } from "@/components/dashboard/site-header"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { useChatUnreadCount } from "@/api/chat.api"
-import { useNotificationHub } from "@/hooks/use-notification-hub"
 import { NotificationBell } from "@/components/auth/nav-user"
 import {
   BriefcaseBusinessIcon,
@@ -21,9 +20,6 @@ export default function HRLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Layout-level (not page-level) so the sidebar badge stays live no matter which
-  // HR page is open, not just while the chat page itself is mounted.
-  useNotificationHub({ enabled: true, chatRole: "HR" })
   const { data: unreadCountData } = useChatUnreadCount("HR")
   const unreadCount = unreadCountData?.data ?? 0
 

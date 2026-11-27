@@ -1,7 +1,9 @@
 package id.vn.quocdk.careerhub.controller;
 
+import id.vn.quocdk.careerhub.dto.request.ApplyJobRequest;
 import id.vn.quocdk.careerhub.dto.request.UpdateResumeStatusRequest;
 import id.vn.quocdk.careerhub.dto.response.ApiResponse;
+import id.vn.quocdk.careerhub.dto.response.ApplicationResultResponse;
 import id.vn.quocdk.careerhub.dto.response.FollowingCompaniesLikedStatusResponse;
 import id.vn.quocdk.careerhub.dto.response.FollowingJobsLikedStatusResponse;
 import id.vn.quocdk.careerhub.dto.response.FollowingToggleResultResponse;
@@ -14,8 +16,10 @@ import id.vn.quocdk.careerhub.service.FollowingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,7 +30,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/candidate")
@@ -47,6 +53,14 @@ public class CandidateController {
     public ResponseEntity<ApiResponse<List<ResumeResponse>>> getResumes(
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(candidateService.getResumes(principal.id())));
+    }
+
+    @PostMapping(value = "/resumes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload a resume PDF")
+    public ResponseEntity<ApiResponse<ResumeResponse>> uploadResume(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestPart("file") MultipartFile file) {
+        return ResponseEntity.ok(ApiResponse.success(candidateService.uploadResume(principal.id(), file)));
     }
 
     @PatchMapping("/resumes/{resumeId}/status")
@@ -75,6 +89,14 @@ public class CandidateController {
             @PathVariable("resumeId") UUID resumeId) {
         candidateService.deleteResume(principal.id(), resumeId);
         return ResponseEntity.ok(ApiResponse.success(null));
+    }
+
+    @PostMapping("/applications")
+    @Operation(summary = "Apply for a job with a resume")
+    public ResponseEntity<ApiResponse<ApplicationResultResponse>> applyJob(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody ApplyJobRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(candidateService.applyJob(principal.id(), request)));
     }
 
     @GetMapping("/applications/{jobId}/status")

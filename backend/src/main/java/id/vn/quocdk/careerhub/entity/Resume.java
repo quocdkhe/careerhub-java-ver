@@ -36,8 +36,8 @@ public class Resume extends BaseEntity {
     @Column(name = "is_public", nullable = false)
     private boolean isPublic;
 
-    @Column(name = "resume_embedding", columnDefinition = "vector")
-    private float[] resumeEmbedding;
+    @Column(name = "resume_embedding", columnDefinition = "vector", insertable = false, updatable = false)
+    private String resumeEmbedding;
 
     @Column(name = "file_name", columnDefinition = "TEXT")
     private String fileName;

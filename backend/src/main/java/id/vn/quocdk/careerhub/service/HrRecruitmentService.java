@@ -13,4 +13,6 @@ public interface HrRecruitmentService {
             UUID userId, UUID jobId, String status, int page, int pageSize, String sortByScore);
 
     ApplicationDetailResponse getApplicationDetail(UUID userId, UUID applicationId);
+
+    void updateApplicationStatus(UUID userId, UUID applicationId, String status);
 }

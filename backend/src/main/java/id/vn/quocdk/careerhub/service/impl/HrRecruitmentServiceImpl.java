@@ -10,12 +10,16 @@ import id.vn.quocdk.careerhub.dto.response.JobItemResponse;
 import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.entity.Application;
 import id.vn.quocdk.careerhub.entity.Job;
+import id.vn.quocdk.careerhub.entity.Notification;
 import id.vn.quocdk.careerhub.entity.Resume;
 import id.vn.quocdk.careerhub.entity.User;
 import id.vn.quocdk.careerhub.exception.UnauthorizedAccessException;
+import id.vn.quocdk.careerhub.repository.ApplicationRepository;
 import id.vn.quocdk.careerhub.repository.JobRepository;
+import id.vn.quocdk.careerhub.repository.NotificationRepository;
 import id.vn.quocdk.careerhub.repository.UserRepository;
 import id.vn.quocdk.careerhub.service.HrRecruitmentService;
+import id.vn.quocdk.careerhub.util.ApplicationStatusDisplay;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.time.Instant;
@@ -26,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -34,18 +40,28 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class HrRecruitmentServiceImpl implements HrRecruitmentService {
 
+    private static final Logger log = LoggerFactory.getLogger(HrRecruitmentServiceImpl.class);
+    private static final List<String> VALID_APPLICATION_STATUSES =
+            List.of("Matched", "NotMatched", "Interview", "Offer", "Hired", "Failed");
+
     private final UserRepository userRepository;
     private final JobRepository jobRepository;
+    private final ApplicationRepository applicationRepository;
+    private final NotificationRepository notificationRepository;
     private final EntityManager entityManager;
     private final ObjectMapper objectMapper;
 
     public HrRecruitmentServiceImpl(
             UserRepository userRepository,
             JobRepository jobRepository,
+            ApplicationRepository applicationRepository,
+            NotificationRepository notificationRepository,
             EntityManager entityManager,
             ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.jobRepository = jobRepository;
+        this.applicationRepository = applicationRepository;
+        this.notificationRepository = notificationRepository;
         this.entityManager = entityManager;
         this.objectMapper = objectMapper;
     }
@@ -200,6 +216,80 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
                 .candidateEducation(education)
                 .score(buildScoreNode(app.getScoreDetails()))
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void updateApplicationStatus(UUID userId, UUID applicationId, String status) {
+        String canonicalStatus = parseApplicationStatus(status);
+        User user = requireHrWithCompany(userId);
+
+        List<Application> list = entityManager.createQuery(
+                        """
+                        SELECT a FROM Application a
+                        JOIN FETCH a.job j
+                        LEFT JOIN FETCH a.resume r
+                        LEFT JOIN FETCH r.user u
+                        WHERE a.id = :id
+                        """,
+                        Application.class)
+                .setParameter("id", applicationId)
+                .setMaxResults(1)
+                .getResultList();
+
+        if (list.isEmpty()) {
+            throw new NoSuchElementException("Không tìm thấy đơn ứng tuyển");
+        }
+        Application app = list.get(0);
+        if (!app.getJob().getCompany().getId().equals(user.getCompany().getId())) {
+            throw new NoSuchElementException("Không tìm thấy đơn ứng tuyển");
+        }
+
+        app.setStatus(canonicalStatus);
+        applicationRepository.save(app);
+        notifyStatusChanged(app, canonicalStatus);
+    }
+
+    private String parseApplicationStatus(String status) {
+        if (status == null || status.isBlank()) {
+            throw new IllegalArgumentException("Trạng thái không hợp lệ");
+        }
+        String trimmed = status.trim();
+        return VALID_APPLICATION_STATUSES.stream()
+                .filter(s -> s.equalsIgnoreCase(trimmed))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Trạng thái không hợp lệ"));
+    }
+
+    private void notifyStatusChanged(Application app, String status) {
+        try {
+            User candidateUser = app.getResume() != null ? app.getResume().getUser() : null;
+            if (candidateUser == null) {
+                return;
+            }
+            String displayStatus = ApplicationStatusDisplay.forCandidate(status);
+            String statusLabel = switch (displayStatus != null ? displayStatus : "") {
+                case "ReceivedCV" -> "Đã nhận CV";
+                case "Interview" -> "Mời phỏng vấn";
+                case "Offer" -> "Nhận offer";
+                case "Hired" -> "Đã tuyển";
+                case "Failed" -> "Từ chối";
+                default -> "Đang chờ xử lý";
+            };
+            Notification notification = Notification.builder()
+                    .recipient(candidateUser)
+                    .type("ApplicationStatusChanged")
+                    .title("Cập nhật trạng thái đơn ứng tuyển")
+                    .subtitle(String.format(
+                            "Đơn ứng tuyển vào vị trí \"%s\" của bạn đã chuyển sang trạng thái \"%s\"",
+                            app.getJob().getTitle(), statusLabel))
+                    .link("/tai-khoan-cua-toi/quan-ly-cong-viec/cong-viec-da-ung-tuyen")
+                    .isRead(false)
+                    .build();
+            notificationRepository.save(notification);
+        } catch (Exception ex) {
+            log.error("Failed to create status-change notification for application {}", app.getId(), ex);
+        }
     }
 
     private User requireHrWithCompany(UUID userId) {

@@ -53,6 +53,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/feedbacks").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/companies/register", "/api/v1/companies/upload-erc")
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/companies/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/experienceLevels").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/jobs/applications/me").hasAuthority("ROLE_CANDIDATE")
