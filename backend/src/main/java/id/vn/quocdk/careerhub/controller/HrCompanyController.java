@@ -60,7 +60,7 @@ public class HrCompanyController {
     @Operation(summary = "Delete one team photo by its URL")
     public ResponseEntity<ApiResponse<Object>> deleteTeamImage(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam String imageUrl) {
+            @RequestParam("imageUrl") String imageUrl) {
         hrCompanyService.deleteTeamImage(principal.id(), imageUrl);
         return ResponseEntity.ok(ApiResponse.message("Xóa ảnh thành công"));
     }
@@ -149,7 +149,7 @@ public class HrCompanyController {
     @Operation(summary = "Update a branch")
     public ResponseEntity<ApiResponse<Object>> updateBranch(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable UUID id,
+            @PathVariable("id") UUID id,
             @Valid @RequestBody CreateBranchRequest request) {
         hrCompanyService.updateBranch(principal.id(), id, request);
         return ResponseEntity.ok(ApiResponse.message("Cập nhật chi nhánh thành công"));
@@ -159,7 +159,7 @@ public class HrCompanyController {
     @Operation(summary = "Delete a branch")
     public ResponseEntity<ApiResponse<Object>> deleteBranch(
             @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable UUID id) {
+            @PathVariable("id") UUID id) {
         hrCompanyService.deleteBranch(principal.id(), id);
         return ResponseEntity.ok(ApiResponse.message("Xóa chi nhánh thành công"));
     }

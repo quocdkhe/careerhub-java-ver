@@ -42,9 +42,9 @@ public class AdminController {
     @GetMapping("/company-registrations")
     @Operation(summary = "List HR company registrations, optionally filtered by status (pending/approved)")
     public ResponseEntity<ApiResponse<PageResponse<CompanyRegistrationResponse>>> getCompanyRegistrations(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int limit,
-            @RequestParam(required = false) String status) {
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "limit", defaultValue = "10") int limit,
+            @RequestParam(name = "status", required = false) String status) {
         return ResponseEntity.ok(ApiResponse.success(
                 adminCompanyService.getCompanyRegistrations(page, limit, status)));
     }
@@ -52,13 +52,13 @@ public class AdminController {
     @GetMapping("/company-registrations/{uid}")
     @Operation(summary = "Get a single company registration's full detail")
     public ResponseEntity<ApiResponse<CompanyRegistrationDetailResponse>> getCompanyRegistration(
-            @PathVariable UUID uid) {
+            @PathVariable("uid") UUID uid) {
         return ResponseEntity.ok(ApiResponse.success(adminCompanyService.getCompanyRegistration(uid)));
     }
 
     @PatchMapping("/company-registrations/{uid}/approve")
     @Operation(summary = "Approve a pending company registration")
-    public ResponseEntity<ApiResponse<Object>> approveCompanyRegistration(@PathVariable UUID uid) {
+    public ResponseEntity<ApiResponse<Object>> approveCompanyRegistration(@PathVariable("uid") UUID uid) {
         adminCompanyService.approveCompanyRegistration(uid);
         return ResponseEntity.ok(ApiResponse.success(null));
     }
@@ -72,7 +72,7 @@ public class AdminController {
 
     @GetMapping("/check-tax-code")
     @Operation(summary = "Look up a business by tax code via VietQR")
-    public ResponseEntity<ApiResponse<CompanyTaxCodeInfoResponse>> checkTaxCode(@RequestParam String taxCode) {
+    public ResponseEntity<ApiResponse<CompanyTaxCodeInfoResponse>> checkTaxCode(@RequestParam("taxCode") String taxCode) {
         return ResponseEntity.ok(ApiResponse.success(adminCompanyService.checkTaxCode(taxCode)));
     }
 }

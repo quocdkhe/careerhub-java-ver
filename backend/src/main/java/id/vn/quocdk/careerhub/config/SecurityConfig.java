@@ -52,6 +52,11 @@ public class SecurityConfig {
                         // Auth endpoints must be reachable without being authenticated yet
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/feedbacks").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/companies/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/categories", "/api/v1/experienceLevels").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/jobs/applications/me").hasAuthority("ROLE_CANDIDATE")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/jobs/**").permitAll()
                         .requestMatchers("/api/v1/ping").permitAll()
                         // Admin-only user management — matches [Authorize(Roles = "Admin")] on
                         // UserController.cs's GetUsers/DeleteUser/CreateUser.
@@ -63,7 +68,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
                         // HR-only — matches the class-level [Authorize(Roles = "HR")] on
                         // HrCompanyController.cs.
-                        .requestMatchers("/api/v1/hr/company/**").hasAuthority("ROLE_HR")
+                        .requestMatchers("/api/v1/hr/talent-search/**").hasAnyAuthority("ROLE_HR", "ROLE_ADMIN")
+                        .requestMatchers("/api/v1/hr/**").hasAuthority("ROLE_HR")
+                        .requestMatchers("/api/v1/candidate/**").hasAuthority("ROLE_CANDIDATE")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptionHandling -> exceptionHandling

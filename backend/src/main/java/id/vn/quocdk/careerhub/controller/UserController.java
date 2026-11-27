@@ -47,9 +47,9 @@ public class UserController {
     @SecurityRequirement(name = "cookieAuth")
     @Operation(summary = "List users (admin)")
     public ResponseEntity<ApiResponse<PageResponse<UserInfoResponse>>> getUsers(
-            @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int pageSize) {
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "10") int pageSize) {
         return ResponseEntity.ok(ApiResponse.success(userService.getUsers(search, page, pageSize)));
     }
 
@@ -79,7 +79,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @SecurityRequirement(name = "cookieAuth")
     @Operation(summary = "Delete a user (admin)")
-    public ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable("id") UUID id) {
         userService.deleteUser(id);
         return ResponseEntity.ok(ApiResponse.message("User deleted successfully"));
     }

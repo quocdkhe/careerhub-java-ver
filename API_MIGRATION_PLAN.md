@@ -22,8 +22,8 @@
 - [⬜] `GET /api/admin/dashboard` — `GetDashboard`
 ### AdminFeedback
 
-- [⬜] `GET /api/admin/feedbacks` — `GetFeedbacks`
-- [⬜] `PATCH /api/admin/feedbacks/{id}/seen` — `MarkAsSeen`
+- [✅] `GET /api/admin/feedbacks` — `GetFeedbacks`
+- [✅] `PATCH /api/admin/feedbacks/{id}/seen` — `MarkAsSeen`
 ### Auth
 
 - [✅] `POST /api/Auth/login` — `Login`
@@ -34,19 +34,19 @@
 - [✅] `POST /api/Auth/reset-password` — `ResetPassword`
 ### Candidate
 
-- [⬜] `GET /api/candidate/resumes` — `GetResumes`
+- [✅] `GET /api/candidate/resumes` — `GetResumes`
 - [⬜] `POST /api/candidate/resumes` — `UploadResume` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
-- [⬜] `PATCH /api/candidate/resumes/{resumeId}/status` — `ToggleStatus`
-- [⬜] `PATCH /api/candidate/resumes/{resumeId}/public` — `UpdateResumePublicStatus`
-- [⬜] `DELETE /api/candidate/resumes/{resumeId}` — `DeleteResume`
+- [✅] `PATCH /api/candidate/resumes/{resumeId}/status` — `ToggleStatus`
+- [✅] `PATCH /api/candidate/resumes/{resumeId}/public` — `UpdateResumePublicStatus`
+- [✅] `DELETE /api/candidate/resumes/{resumeId}` — `DeleteResume`
 - [⬜] `POST /api/candidate/applications` — `ApplyJob` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
-- [⬜] `GET /api/candidate/applications/{jobId}/status` — `GetApplicationStatus`
-- [⬜] `DELETE /api/candidate/applications/{applicationId}` — `WithdrawApplication`
-- [⬜] `POST /api/candidate/following/jobs/{jobId}` — `ToggleJobLike`
-- [⬜] `GET /api/candidate/following/jobs/liked-status` — `GetLikedJobStatus`
-- [⬜] `POST /api/candidate/following/companies/{companyId}` — `ToggleCompanyLike`
-- [⬜] `GET /api/candidate/following/companies/liked-status` — `GetLikedCompanyStatus`
-- [⬜] `GET /api/candidate/following/jobs` — `GetLikedJobs`
+- [✅] `GET /api/candidate/applications/{jobId}/status` — `GetApplicationStatus`
+- [✅] `DELETE /api/candidate/applications/{applicationId}` — `WithdrawApplication`
+- [✅] `POST /api/candidate/following/jobs/{jobId}` — `ToggleJobLike`
+- [✅] `GET /api/candidate/following/jobs/liked-status` — `GetLikedJobStatus`
+- [✅] `POST /api/candidate/following/companies/{companyId}` — `ToggleCompanyLike`
+- [✅] `GET /api/candidate/following/companies/liked-status` — `GetLikedCompanyStatus`
+- [✅] `GET /api/candidate/following/jobs` — `GetLikedJobs`
 - [⬜] `POST /api/candidate/applications/{applicationId}/conversation` — `StartConversation` — **XỬ LÝ SAU:** chat / realtime
 - [⬜] `GET /api/candidate/conversations` — `GetConversations` — **XỬ LÝ SAU:** chat / realtime
 - [⬜] `GET /api/candidate/conversations/{conversationId}/messages` — `GetMessages` — **XỬ LÝ SAU:** chat / realtime
@@ -57,28 +57,28 @@
 
 - [⬜] `POST /api/companies/register` — `RegisterHrCompany` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
 - [⬜] `POST /api/companies/upload-erc` — `UploadErcFile` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp
-- [⬜] `GET /api/companies/top` — `GetTopCompanies`
-- [⬜] `GET /api/companies` — `GetCompanies`
-- [⬜] `GET /api/companies/{slug}` — `GetCompanyBySlug`
+- [✅] `GET /api/companies/top` — `GetTopCompanies`
+- [✅] `GET /api/companies` — `GetCompanies`
+- [✅] `GET /api/companies/{slug}` — `GetCompanyBySlug`
 ### Cv
 
-- [⬜] `GET /api/candidate/cvs` — `GetCvs`
-- [⬜] `GET /api/candidate/cvs/{cvId}` — `GetCvById`
-- [⬜] `POST /api/candidate/cvs` — `CreateCv` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
-- [⬜] `PUT /api/candidate/cvs/{cvId}` — `UpdateCv`
-- [⬜] `DELETE /api/candidate/cvs/{cvId}` — `DeleteCv`
+- [✅] `GET /api/candidate/cvs` — `GetCvs`
+- [✅] `GET /api/candidate/cvs/{cvId}` — `GetCvById`
+- [✅] `POST /api/candidate/cvs` — `CreateCv`
+- [✅] `PUT /api/candidate/cvs/{cvId}` — `UpdateCv`
+- [✅] `DELETE /api/candidate/cvs/{cvId}` — `DeleteCv`
 ### Dummy
 
 - [⬜] `GET /api/Dummy` — `Get`
 ### Feedback
 
-- [⬜] `POST /api/feedbacks` — `CreateFeedback`
+- [✅] `POST /api/feedbacks` — `CreateFeedback`
 ### HRRecruitment
 
 - [⬜] `GET /api/hr/dashboard` — `GetDashboard`
-- [⬜] `GET /api/hr/jobs/application-summary` — `GetJobs`
-- [⬜] `GET /api/hr/jobs/{jobId}/candidates` — `GetCandidates`
-- [⬜] `GET /api/hr/applications/{applicationId}` — `GetApplicationDetail`
+- [✅] `GET /api/hr/jobs/application-summary` — `GetJobs`
+- [✅] `GET /api/hr/jobs/{jobId}/candidates` — `GetCandidates`
+- [✅] `GET /api/hr/applications/{applicationId}` — `GetApplicationDetail` *(đọc DB/cached score; lazy AI scoring xử lý sau)*
 - [⬜] `POST /api/hr/applications/{applicationId}/rescore` — `RescoreApplication` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
 - [⬜] `POST /api/hr/applications/{applicationId}/narrative` — `GenerateNarrative` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp, side-effect / xử lý nền cần đối chiếu
 - [⬜] `POST /api/hr/applications/{applicationId}/status` — `UpdateApplicationStatus` — **XỬ LÝ SAU:** side-effect / xử lý nền cần đối chiếu
@@ -108,31 +108,31 @@
 - [✅] `DELETE /api/hr/company/branch/{id}` — `DeleteBranch`
 ### HrJob
 
-- [⬜] `GET /api/hr/jobs` — `GetJobs`
-- [⬜] `GET /api/hr/jobs/options` — `GetJobOptions`
-- [⬜] `GET /api/categories` — `GetCategories`
-- [⬜] `GET /api/experienceLevels` — `GetExperienceLevels`
-- [⬜] `POST /api/hr/jobs` — `CreateJob`
-- [⬜] `PUT /api/hr/jobs/{uid}` — `UpdateJob`
-- [⬜] `PATCH /api/hr/jobs/{uid}/close` — `CloseJob`
-- [⬜] `PATCH /api/hr/jobs/{uid}/score-weights` — `UpdateScoreWeights`
-- [⬜] `GET /api/hr/jobs/{uid}` — `GetJobDetail`
+- [✅] `GET /api/hr/jobs` — `GetJobs`
+- [✅] `GET /api/hr/jobs/options` — `GetJobOptions`
+- [✅] `GET /api/categories` — `GetCategories`
+- [✅] `GET /api/experienceLevels` — `GetExperienceLevels`
+- [✅] `POST /api/hr/jobs` — `CreateJob` *(CRUD DB; parse JD AI nền xử lý sau)*
+- [✅] `PUT /api/hr/jobs/{uid}` — `UpdateJob` *(CRUD DB; parse JD AI nền xử lý sau)*
+- [✅] `PATCH /api/hr/jobs/{uid}/close` — `CloseJob`
+- [✅] `PATCH /api/hr/jobs/{uid}/score-weights` — `UpdateScoreWeights` *(CRUD DB; rescore ứng viên qua AI service xử lý sau)*
+- [✅] `GET /api/hr/jobs/{uid}` — `GetJobDetail`
 ### HrTalentSearch
 
-- [⬜] `GET /api/hr/talent-search` — `Search`
-- [⬜] `GET /api/hr/talent-search/saved` — `GetSaved`
-- [⬜] `GET /api/hr/talent-search/{resumeId}` — `GetDetail`
-- [⬜] `POST /api/hr/talent-search/{resumeId}/save` — `ToggleSave`
-- [⬜] `PUT /api/hr/talent-search/{resumeId}/note` — `UpdateNote`
+- [✅] `GET /api/hr/talent-search` — `Search`
+- [✅] `GET /api/hr/talent-search/saved` — `GetSaved`
+- [✅] `GET /api/hr/talent-search/{resumeId}` — `GetDetail`
+- [✅] `POST /api/hr/talent-search/{resumeId}/save` — `ToggleSave`
+- [✅] `PUT /api/hr/talent-search/{resumeId}/note` — `UpdateNote`
 - [⬜] `POST /api/hr/talent-search/{resumeId}/conversation` — `StartConversation` — **XỬ LÝ SAU:** chat / realtime
 ### Job
 
-- [⬜] `GET /api/jobs/top` — `GetTopJobs`
-- [⬜] `GET /api/jobs/filter-options` — `GetFilterOptions`
-- [⬜] `GET /api/jobs/applications/me` — `GetMyApplications`
-- [⬜] `GET /api/jobs` — `GetJobs`
-- [⬜] `GET /api/jobs/{slug}` — `GetJobBySlug`
-- [⬜] `GET /api/jobs/{jobId}/suggestions` — `GetJobSuggestions`
+- [✅] `GET /api/jobs/top` — `GetTopJobs`
+- [✅] `GET /api/jobs/filter-options` — `GetFilterOptions`
+- [✅] `GET /api/jobs/applications/me` — `GetMyApplications`
+- [✅] `GET /api/jobs` — `GetJobs`
+- [✅] `GET /api/jobs/{slug}` — `GetJobBySlug`
+- [✅] `GET /api/jobs/{jobId}/suggestions` — `GetJobSuggestions`
 ### Notification
 
 - [⬜] `GET /api/notifications` — `GetNotifications` — **XỬ LÝ SAU:** notification / SignalR
@@ -165,10 +165,11 @@
 
 ## Các đầu việc còn mở theo ghi chú sep11–sep13
 
-- [ ] Port toàn bộ endpoints còn `⬜` bên trên theo nhóm domain, ưu tiên Job/Company/CV/Resume/Application trước vì liên kết nghiệp vụ.
+- [x] Port toàn bộ 44 CRUD endpoints còn lại (Feedback, AdminFeedback, Public Company, Candidate CV Builder, Candidate Resumes/Applications/Following, HrJob & Taxonomy, Public Job, HrTalentSearch, HRRecruitment read).
+- [ ] Port các endpoints phi-CRUD còn `⬜`: Dashboards (`GET /api/admin/dashboard`, `GET /api/hr/dashboard`), đăng ký công ty/upload ERC, upload resume/apply job/rescore/narrative/update application status, và tích hợp AI parsing/scoring nền cho `CreateJob`/`UpdateJob`/`UpdateScoreWeights`/`GetApplicationDetail`.
 - [ ] Hoàn thành chat/notification realtime (REST + hubs) bằng kiến trúc tương thích đã chọn.
 - [ ] Port company và quan hệ user/company/jobs/CV; hiện `isCompanyActive` trong `GET /api/v1/users/me` còn `null` cho đến khi quan hệ được hoàn tất (sep12–sep13).
-- [ ] Port validation, phân quyền, status/error shape `ResponseBase<T>` và query/pagination của từng endpoint, không chỉ route.
+- [x] Port validation, phân quyền, status/error shape `ResponseBase<T>` (`GlobalExceptionHandler`) và query/pagination cho các CRUD endpoints đã port.
 - [ ] Hoàn thiện chặn xóa branch khi đang có job đăng tại branch (TODO trong `HrCompanyServiceImpl.deleteBranch`, sep13).
 - [ ] Cập nhật CORS cho domain production trước deploy (open item sep12–sep13).
 
