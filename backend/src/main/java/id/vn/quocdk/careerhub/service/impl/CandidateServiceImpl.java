@@ -8,18 +8,17 @@ import id.vn.quocdk.careerhub.dto.response.JobApplicationStatusResponse;
 import id.vn.quocdk.careerhub.dto.response.ResumeResponse;
 import id.vn.quocdk.careerhub.entity.Application;
 import id.vn.quocdk.careerhub.entity.Job;
-import id.vn.quocdk.careerhub.entity.Notification;
 import id.vn.quocdk.careerhub.entity.Resume;
 import id.vn.quocdk.careerhub.entity.User;
 import id.vn.quocdk.careerhub.entity.UserRole;
 import id.vn.quocdk.careerhub.exception.UnauthorizedAccessException;
 import id.vn.quocdk.careerhub.repository.ApplicationRepository;
 import id.vn.quocdk.careerhub.repository.JobRepository;
-import id.vn.quocdk.careerhub.repository.NotificationRepository;
 import id.vn.quocdk.careerhub.repository.ResumeRepository;
 import id.vn.quocdk.careerhub.repository.UserRepository;
 import id.vn.quocdk.careerhub.service.CandidateService;
 import id.vn.quocdk.careerhub.service.FileService;
+import id.vn.quocdk.careerhub.service.NotificationService;
 import id.vn.quocdk.careerhub.util.ApplicationStatusDisplay;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -43,7 +42,7 @@ public class CandidateServiceImpl implements CandidateService {
     private final ApplicationRepository applicationRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
-    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
     private final EntityManager entityManager;
     private final FileService fileService;
     private final ObjectMapper objectMapper;
@@ -53,7 +52,7 @@ public class CandidateServiceImpl implements CandidateService {
             ApplicationRepository applicationRepository,
             JobRepository jobRepository,
             UserRepository userRepository,
-            NotificationRepository notificationRepository,
+            NotificationService notificationService,
             EntityManager entityManager,
             FileService fileService,
             ObjectMapper objectMapper) {
@@ -61,7 +60,7 @@ public class CandidateServiceImpl implements CandidateService {
         this.applicationRepository = applicationRepository;
         this.jobRepository = jobRepository;
         this.userRepository = userRepository;
-        this.notificationRepository = notificationRepository;
+        this.notificationService = notificationService;
         this.entityManager = entityManager;
         this.fileService = fileService;
         this.objectMapper = objectMapper;
@@ -191,15 +190,12 @@ public class CandidateServiceImpl implements CandidateService {
             if (hrs.isEmpty()) {
                 return;
             }
-            Notification notification = Notification.builder()
-                    .recipient(hrs.get(0))
-                    .type("NewApplication")
-                    .title("Có đơn ứng tuyển mới")
-                    .subtitle(String.format("%s vừa ứng tuyển vào vị trí \"%s\"", app.getName(), job.getTitle()))
-                    .link("/hr/quan-li-ung-vien?jobId=" + job.getId())
-                    .isRead(false)
-                    .build();
-            notificationRepository.save(notification);
+            notificationService.createNotification(
+                    hrs.get(0),
+                    "NewApplication",
+                    "Có đơn ứng tuyển mới",
+                    String.format("%s vừa ứng tuyển vào vị trí \"%s\"", app.getName(), job.getTitle()),
+                    "/hr/quan-li-ung-vien?jobId=" + job.getId());
         } catch (Exception ex) {
             log.error("Failed to send new-application notification for application {}", app.getId(), ex);
         }

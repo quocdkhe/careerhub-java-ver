@@ -47,12 +47,12 @@
 - [✅] `POST /api/candidate/following/companies/{companyId}` — `ToggleCompanyLike`
 - [✅] `GET /api/candidate/following/companies/liked-status` — `GetLikedCompanyStatus`
 - [✅] `GET /api/candidate/following/jobs` — `GetLikedJobs`
-- [⬜] `POST /api/candidate/applications/{applicationId}/conversation` — `StartConversation` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `GET /api/candidate/conversations` — `GetConversations` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `GET /api/candidate/conversations/{conversationId}/messages` — `GetMessages` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `POST /api/candidate/conversations/{conversationId}/messages` — `SendMessage` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `POST /api/candidate/conversations/{conversationId}/read` — `MarkAsRead` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `GET /api/candidate/conversations/unread-count` — `GetUnreadCount` — **XỬ LÝ SAU:** chat / realtime
+- [✅] `POST /api/candidate/applications/{applicationId}/conversation` — `StartConversation`
+- [✅] `GET /api/candidate/conversations` — `GetConversations`
+- [✅] `GET /api/candidate/conversations/{conversationId}/messages` — `GetMessages`
+- [✅] `POST /api/candidate/conversations/{conversationId}/messages` — `SendMessage`
+- [✅] `POST /api/candidate/conversations/{conversationId}/read` — `MarkAsRead`
+- [✅] `GET /api/candidate/conversations/unread-count` — `GetUnreadCount`
 ### Company
 
 - [✅] `POST /api/companies/register` — `RegisterHrCompany`
@@ -84,12 +84,12 @@
 - [✅] `POST /api/hr/applications/{applicationId}/status` — `UpdateApplicationStatus`
 ### HrChat
 
-- [⬜] `POST /api/hr/applications/{applicationId}/conversation` — `StartConversation` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `GET /api/hr/conversations` — `GetConversations` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `GET /api/hr/conversations/{conversationId}/messages` — `GetMessages` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `POST /api/hr/conversations/{conversationId}/messages` — `SendMessage` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `POST /api/hr/conversations/{conversationId}/read` — `MarkAsRead` — **XỬ LÝ SAU:** chat / realtime
-- [⬜] `GET /api/hr/conversations/unread-count` — `GetUnreadCount` — **XỬ LÝ SAU:** chat / realtime
+- [✅] `POST /api/hr/applications/{applicationId}/conversation` — `StartConversation`
+- [✅] `GET /api/hr/conversations` — `GetConversations`
+- [✅] `GET /api/hr/conversations/{conversationId}/messages` — `GetMessages`
+- [✅] `POST /api/hr/conversations/{conversationId}/messages` — `SendMessage`
+- [✅] `POST /api/hr/conversations/{conversationId}/read` — `MarkAsRead`
+- [✅] `GET /api/hr/conversations/unread-count` — `GetUnreadCount`
 ### HrCompany
 
 - [✅] `POST /api/hr/company/branding/team-images` — `AddTeamImages` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp
@@ -124,7 +124,7 @@
 - [✅] `GET /api/hr/talent-search/{resumeId}` — `GetDetail`
 - [✅] `POST /api/hr/talent-search/{resumeId}/save` — `ToggleSave`
 - [✅] `PUT /api/hr/talent-search/{resumeId}/note` — `UpdateNote`
-- [⬜] `POST /api/hr/talent-search/{resumeId}/conversation` — `StartConversation` — **XỬ LÝ SAU:** chat / realtime
+- [✅] `POST /api/hr/talent-search/{resumeId}/conversation` — `StartConversation`
 ### Job
 
 - [✅] `GET /api/jobs/top` — `GetTopJobs`
@@ -135,8 +135,8 @@
 - [✅] `GET /api/jobs/{jobId}/suggestions` — `GetJobSuggestions`
 ### Notification
 
-- [⬜] `GET /api/notifications` — `GetNotifications` — **XỬ LÝ SAU:** notification / SignalR
-- [⬜] `POST /api/notifications/read-all` — `MarkAllAsRead` — **XỬ LÝ SAU:** chat / realtime, notification / SignalR
+- [✅] `GET /api/notifications` — `GetNotifications`
+- [✅] `POST /api/notifications/read-all` — `MarkAllAsRead`
 ### User
 
 - [✅] `GET /api/users` — `GetUsers`
@@ -147,12 +147,12 @@
 - [✅] `POST /api/users` — `CreateUser`
 - [✅] `POST /api/users/avatar` — `UpdateAvatar` — **XỬ LÝ SAU:** tác vụ ngoài CRUD / tích hợp
 
-## Realtime endpoints (SignalR)
+## Realtime endpoints (WebSocket / STOMP)
 
-- [ ] `WebSocket/SignalR /hubs/chat` — `ChatHub`; xác định giao thức thay thế trong Java (Spring WebSocket/STOMP hoặc giữ tương thích SignalR), xác thực, group theo conversation và broadcast message. **XỬ LÝ SAU.**
-- [ ] `WebSocket/SignalR /hubs/notification` — `NotificationHub`; broadcast notification theo group `user:{userId}`. **XỬ LÝ SAU.**
-- [ ] HTTP chat endpoints (`api/hr/conversations/**`, `api/candidate/conversations/**`) được liệt kê phía trên: port persistence/REST cùng lúc cần giữ event broadcast từ `HrChatController`/`CandidateController` qua `ChatHub` và `NotificationHub`.
-- [ ] Notification REST (`GET api/notifications`, `POST api/notifications/read-all`) cùng với broadcast realtime.
+- [x] `WebSocket/STOMP /ws` — Thay thế SignalR `/hubs/chat` và `/hubs/notification` bằng `WebSocketConfig` + `SimpMessagingTemplate` (`/topic/conversations/{conversationId}`, `/topic/users/{userId}/chat-ping`, `/topic/users/{userId}/notifications`).
+- [x] HTTP chat endpoints (`api/v1/hr/conversations/**`, `api/v1/candidate/conversations/**`, `api/v1/hr/talent-search/{resumeId}/conversation`) đã port đầy đủ kèm broadcast STOMP.
+- [x] Notification REST (`GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`) đã port đầy đủ kèm broadcast STOMP.
+- [ ] Nối WebSocket/STOMP client ở `frontend/` (`@stomp/stompjs` tới `/ws`, subscribe `/topic/conversations/{conversationId}`, `/topic/users/{userId}/chat-ping`, `/topic/users/{userId}/notifications`) và bổ sung `ChannelInterceptor` phân quyền `SUBSCRIBE` trên BE.
 
 ## Fire-and-forget, scoring và các side effect cần xử lý sau
 
@@ -168,7 +168,8 @@
 - [x] Port toàn bộ 44 CRUD endpoints còn lại (Feedback, AdminFeedback, Public Company, Candidate CV Builder, Candidate Resumes/Applications/Following, HrJob & Taxonomy, Public Job, HrTalentSearch, HRRecruitment read).
 - [x] Port các endpoints phi-CRUD phần đồng bộ/DB/S3: Dashboards (`GET /api/admin/dashboard`, `GET /api/hr/dashboard`), đăng ký công ty/upload ERC (`POST /api/companies/register`, `POST /api/companies/upload-erc`), upload resume (`POST /api/candidate/resumes`), apply job (`POST /api/candidate/applications`), và cập nhật trạng thái đơn (`POST /api/hr/applications/{applicationId}/status`).
 - [ ] Tích hợp AI parsing/scoring/narrative nền qua RabbitMQ cho `UploadResume`, `ApplyJob`, `CreateJob`/`UpdateJob`/`UpdateScoreWeights`/`GetApplicationDetail`, `RescoreApplication`, `GenerateNarrative`.
-- [ ] Hoàn thành chat/notification realtime (REST + hubs) bằng kiến trúc tương thích đã chọn.
+- [x] Hoàn thành chat/notification realtime (15 REST endpoints + WebSocket/STOMP broker `/ws`).
+- [ ] Nối WebSocket/STOMP với frontend (`frontend/` dùng `@stomp/stompjs` kết nối `/ws` cho chat & notification realtime) + bổ sung `ChannelInterceptor` kiểm tra quyền `SUBSCRIBE` trên BE.
 - [ ] Port company và quan hệ user/company/jobs/CV; hiện `isCompanyActive` trong `GET /api/v1/users/me` còn `null` cho đến khi quan hệ được hoàn tất (sep12–sep13).
 - [x] Port validation, phân quyền, status/error shape `ResponseBase<T>` (`GlobalExceptionHandler`) và query/pagination cho các CRUD endpoints đã port.
 - [ ] Hoàn thiện chặn xóa branch khi đang có job đăng tại branch (TODO trong `HrCompanyServiceImpl.deleteBranch`, sep13).

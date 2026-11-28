@@ -1,17 +1,22 @@
 package id.vn.quocdk.careerhub.controller;
 
 import id.vn.quocdk.careerhub.dto.request.ApplyJobRequest;
+import id.vn.quocdk.careerhub.dto.request.SendMessageRequest;
 import id.vn.quocdk.careerhub.dto.request.UpdateResumeStatusRequest;
 import id.vn.quocdk.careerhub.dto.response.ApiResponse;
 import id.vn.quocdk.careerhub.dto.response.ApplicationResultResponse;
+import id.vn.quocdk.careerhub.dto.response.ConversationSummaryResponse;
 import id.vn.quocdk.careerhub.dto.response.FollowingCompaniesLikedStatusResponse;
 import id.vn.quocdk.careerhub.dto.response.FollowingJobsLikedStatusResponse;
 import id.vn.quocdk.careerhub.dto.response.FollowingToggleResultResponse;
 import id.vn.quocdk.careerhub.dto.response.JobApplicationStatusResponse;
 import id.vn.quocdk.careerhub.dto.response.LikedJobResponse;
+import id.vn.quocdk.careerhub.dto.response.MessageResponse;
+import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.dto.response.ResumeResponse;
 import id.vn.quocdk.careerhub.security.UserPrincipal;
 import id.vn.quocdk.careerhub.service.CandidateService;
+import id.vn.quocdk.careerhub.service.ChatService;
 import id.vn.quocdk.careerhub.service.FollowingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -42,10 +47,15 @@ public class CandidateController {
 
     private final CandidateService candidateService;
     private final FollowingService followingService;
+    private final ChatService chatService;
 
-    public CandidateController(CandidateService candidateService, FollowingService followingService) {
+    public CandidateController(
+            CandidateService candidateService,
+            FollowingService followingService,
+            ChatService chatService) {
         this.candidateService = candidateService;
         this.followingService = followingService;
+        this.chatService = chatService;
     }
 
     @GetMapping("/resumes")
@@ -159,5 +169,62 @@ public class CandidateController {
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(
                 followingService.getLikedJobs(principal.id())));
+    }
+
+    @PostMapping("/applications/{applicationId}/conversation")
+    @Operation(summary = "Start or get conversation for an application")
+    public ResponseEntity<ApiResponse<ConversationSummaryResponse>> startConversation(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("applicationId") UUID applicationId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                chatService.startConversation(principal.id(), applicationId)));
+    }
+
+    @GetMapping("/conversations")
+    @Operation(summary = "List candidate conversations")
+    public ResponseEntity<ApiResponse<PageResponse<ConversationSummaryResponse>>> getConversations(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "10") int pageSize) {
+        return ResponseEntity.ok(ApiResponse.success(
+                chatService.getConversationsForCandidate(principal.id(), search, page, pageSize)));
+    }
+
+    @GetMapping("/conversations/{conversationId}/messages")
+    @Operation(summary = "List messages in a conversation")
+    public ResponseEntity<ApiResponse<PageResponse<MessageResponse>>> getMessages(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("conversationId") UUID conversationId,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "20") int pageSize) {
+        return ResponseEntity.ok(ApiResponse.success(
+                chatService.getMessages(principal.id(), conversationId, page, pageSize)));
+    }
+
+    @PostMapping("/conversations/{conversationId}/messages")
+    @Operation(summary = "Send a message in a conversation")
+    public ResponseEntity<ApiResponse<MessageResponse>> sendMessage(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("conversationId") UUID conversationId,
+            @Valid @RequestBody SendMessageRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(
+                chatService.sendMessage(principal.id(), conversationId, request.getContent())));
+    }
+
+    @PostMapping("/conversations/{conversationId}/read")
+    @Operation(summary = "Mark a conversation as read")
+    public ResponseEntity<ApiResponse<Object>> markAsRead(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("conversationId") UUID conversationId) {
+        chatService.markAsRead(principal.id(), conversationId);
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
+
+    @GetMapping("/conversations/unread-count")
+    @Operation(summary = "Get unread message count for candidate")
+    public ResponseEntity<ApiResponse<Integer>> getUnreadCount(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(chatService.getUnreadMessageCount(principal.id())));
     }
 }

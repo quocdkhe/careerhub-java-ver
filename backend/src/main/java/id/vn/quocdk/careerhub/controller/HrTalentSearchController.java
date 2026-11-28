@@ -2,6 +2,7 @@ package id.vn.quocdk.careerhub.controller;
 
 import id.vn.quocdk.careerhub.dto.request.UpdateTalentNoteRequest;
 import id.vn.quocdk.careerhub.dto.response.ApiResponse;
+import id.vn.quocdk.careerhub.dto.response.ConversationSummaryResponse;
 import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.dto.response.SavedTalentCardResponse;
 import id.vn.quocdk.careerhub.dto.response.SavedTalentResponse;
@@ -9,6 +10,7 @@ import id.vn.quocdk.careerhub.dto.response.SavedTalentToggleResultResponse;
 import id.vn.quocdk.careerhub.dto.response.TalentCardResponse;
 import id.vn.quocdk.careerhub.dto.response.TalentDetailResponse;
 import id.vn.quocdk.careerhub.security.UserPrincipal;
+import id.vn.quocdk.careerhub.service.ChatService;
 import id.vn.quocdk.careerhub.service.HrTalentSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -33,9 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class HrTalentSearchController {
 
     private final HrTalentSearchService talentSearchService;
+    private final ChatService chatService;
 
-    public HrTalentSearchController(HrTalentSearchService talentSearchService) {
+    public HrTalentSearchController(HrTalentSearchService talentSearchService, ChatService chatService) {
         this.talentSearchService = talentSearchService;
+        this.chatService = chatService;
     }
 
     @GetMapping
@@ -91,5 +95,14 @@ public class HrTalentSearchController {
         SavedTalentResponse result = talentSearchService.updateNote(
                 principal.id(), resumeId, request != null ? request.getNote() : null);
         return ResponseEntity.ok(new ApiResponse<>(true, 200, "Đã lưu ghi chú", null, result));
+    }
+
+    @PostMapping("/{resumeId}/conversation")
+    @Operation(summary = "Start or get conversation with a public resume candidate")
+    public ResponseEntity<ApiResponse<ConversationSummaryResponse>> startConversation(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("resumeId") UUID resumeId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                chatService.startConversationWithTalent(principal.id(), resumeId)));
     }
 }

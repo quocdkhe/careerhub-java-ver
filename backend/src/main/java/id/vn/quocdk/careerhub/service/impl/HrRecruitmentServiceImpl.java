@@ -10,15 +10,14 @@ import id.vn.quocdk.careerhub.dto.response.JobItemResponse;
 import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.entity.Application;
 import id.vn.quocdk.careerhub.entity.Job;
-import id.vn.quocdk.careerhub.entity.Notification;
 import id.vn.quocdk.careerhub.entity.Resume;
 import id.vn.quocdk.careerhub.entity.User;
 import id.vn.quocdk.careerhub.exception.UnauthorizedAccessException;
 import id.vn.quocdk.careerhub.repository.ApplicationRepository;
 import id.vn.quocdk.careerhub.repository.JobRepository;
-import id.vn.quocdk.careerhub.repository.NotificationRepository;
 import id.vn.quocdk.careerhub.repository.UserRepository;
 import id.vn.quocdk.careerhub.service.HrRecruitmentService;
+import id.vn.quocdk.careerhub.service.NotificationService;
 import id.vn.quocdk.careerhub.util.ApplicationStatusDisplay;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
@@ -47,7 +46,7 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
     private final UserRepository userRepository;
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
-    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
     private final EntityManager entityManager;
     private final ObjectMapper objectMapper;
 
@@ -55,13 +54,13 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
             UserRepository userRepository,
             JobRepository jobRepository,
             ApplicationRepository applicationRepository,
-            NotificationRepository notificationRepository,
+            NotificationService notificationService,
             EntityManager entityManager,
             ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.jobRepository = jobRepository;
         this.applicationRepository = applicationRepository;
-        this.notificationRepository = notificationRepository;
+        this.notificationService = notificationService;
         this.entityManager = entityManager;
         this.objectMapper = objectMapper;
     }
@@ -276,17 +275,14 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
                 case "Failed" -> "Từ chối";
                 default -> "Đang chờ xử lý";
             };
-            Notification notification = Notification.builder()
-                    .recipient(candidateUser)
-                    .type("ApplicationStatusChanged")
-                    .title("Cập nhật trạng thái đơn ứng tuyển")
-                    .subtitle(String.format(
+            notificationService.createNotification(
+                    candidateUser,
+                    "ApplicationStatusChanged",
+                    "Cập nhật trạng thái đơn ứng tuyển",
+                    String.format(
                             "Đơn ứng tuyển vào vị trí \"%s\" của bạn đã chuyển sang trạng thái \"%s\"",
-                            app.getJob().getTitle(), statusLabel))
-                    .link("/tai-khoan-cua-toi/quan-ly-cong-viec/cong-viec-da-ung-tuyen")
-                    .isRead(false)
-                    .build();
-            notificationRepository.save(notification);
+                            app.getJob().getTitle(), statusLabel),
+                    "/tai-khoan-cua-toi/quan-ly-cong-viec/cong-viec-da-ung-tuyen");
         } catch (Exception ex) {
             log.error("Failed to create status-change notification for application {}", app.getId(), ex);
         }
