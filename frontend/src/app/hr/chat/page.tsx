@@ -29,6 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
 import { formatMessageTime } from "@/utils/chat-time"
 import { MessageThread } from "@/components/chat/message-thread"
+import { useConversationSubscription } from "@/providers/chat-socket-provider"
 
 const composerSchema = z.object({
   content: z.string().trim().min(1),
@@ -44,6 +45,8 @@ function HRChatContainer() {
   const { user } = useCurrentUser()
 
   const selectedId = searchParams.get("id")
+
+  useConversationSubscription(selectedId, "HR")
 
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
@@ -64,19 +67,24 @@ function HRChatContainer() {
   const conversations = conversationsData?.data?.items || []
   const messages = messagesData?.data?.items || []
   const activeConversation = conversations.find((c) => c.id === selectedId)
+  const lastMessage = messages[messages.length - 1]
+  const lastMessageId = lastMessage?.id
+  const lastMessageSenderRole = lastMessage?.senderRole
 
   // Notify the server that this thread is being viewed (mirrors the react.dev
   // "log a visit" pattern: fires whenever the displayed conversation changes,
-  // regardless of whether that happened via click, back/forward, or a deep link).
+  // regardless of whether that happened via click, back/forward, or a deep link,
+  // and also when a new message from the candidate arrives in the active thread).
   useEffect(() => {
     if (!selectedId) return
+    if (lastMessageId && lastMessageSenderRole === "HR") return
     markAsRead(selectedId, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: chatKeys.hrConversationsList() })
         queryClient.invalidateQueries({ queryKey: chatKeys.unreadCount("HR") })
       },
     })
-  }, [selectedId, markAsRead, queryClient])
+  }, [selectedId, lastMessageId, lastMessageSenderRole, markAsRead, queryClient])
 
   // Composer Form
   const form = useForm<ComposerValues>({

@@ -32,6 +32,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class ChatServiceImpl implements ChatService {
@@ -294,17 +296,20 @@ public class ChatServiceImpl implements ChatService {
 
         MessageResponse dto = toMessageResponse(saved, user.getRole());
 
-        try {
-            messagingTemplate.convertAndSend("/topic/conversations/" + conversationId, dto);
-            UUID recipientId = isHrSender
-                    ? conv.getCandidate().getId()
-                    : findFirstHrByCompany(conv.getCompany().getId());
-            if (recipientId != null) {
-                messagingTemplate.convertAndSend("/topic/users/" + recipientId + "/chat-ping", "NewMessage");
+        List<UUID> recipientIds = isHrSender
+                ? List.of(conv.getCandidate().getId())
+                : findAllHrIdsByCompany(conv.getCompany().getId());
+
+        runAfterCommit(() -> {
+            try {
+                messagingTemplate.convertAndSend("/topic/conversations/" + conversationId, dto);
+                for (UUID recipientId : recipientIds) {
+                    messagingTemplate.convertAndSend("/topic/users/" + recipientId + "/chat-ping", "NewMessage");
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to broadcast chat message {} over WebSocket", saved.getId(), ex);
             }
-        } catch (Exception ex) {
-            log.warn("Failed to broadcast chat message {} over WebSocket", saved.getId(), ex);
-        }
+        });
 
         return dto;
     }
@@ -458,9 +463,26 @@ public class ChatServiceImpl implements ChatService {
         return hrs.isEmpty() ? null : hrs.get(0);
     }
 
-    private UUID findFirstHrByCompany(UUID companyId) {
-        User u = findFirstHrUserByCompany(companyId);
-        return u != null ? u.getId() : null;
+    private List<UUID> findAllHrIdsByCompany(UUID companyId) {
+        return entityManager.createQuery(
+                        "SELECT u.id FROM User u WHERE u.role = :role AND u.company.id = :cid",
+                        UUID.class)
+                .setParameter("role", UserRole.HR)
+                .setParameter("cid", companyId)
+                .getResultList();
+    }
+
+    private static void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     private static MessageResponse toMessageResponse(Message m, UserRole senderRole) {

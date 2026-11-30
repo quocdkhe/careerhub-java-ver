@@ -33,6 +33,7 @@ import { Form, FormControl, FormField, FormItem } from "@/components/ui/form"
 import { getCompanyMark } from "@/utils/company"
 import { formatMessageTime } from "@/utils/chat-time"
 import { MessageThread } from "@/components/chat/message-thread"
+import { useConversationSubscription } from "@/providers/chat-socket-provider"
 
 const composerSchema = z.object({
   content: z.string().trim().min(1),
@@ -50,6 +51,8 @@ function CandidateChatContainer() {
   const { user } = useCurrentUser()
 
   const selectedId = searchParams.get("id")
+
+  useConversationSubscription(selectedId, "Candidate")
 
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
