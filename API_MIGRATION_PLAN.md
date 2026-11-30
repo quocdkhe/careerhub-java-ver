@@ -39,7 +39,7 @@
 - [✅] `PATCH /api/candidate/resumes/{resumeId}/status` — `ToggleStatus`
 - [✅] `PATCH /api/candidate/resumes/{resumeId}/public` — `UpdateResumePublicStatus`
 - [✅] `DELETE /api/candidate/resumes/{resumeId}` — `DeleteResume`
-- [✅] `POST /api/candidate/applications` — `ApplyJob` *(lưu DB + notification cho HR; AI scoring qua RabbitMQ xử lý sau)*
+- [✅] `POST /api/candidate/applications` — `ApplyJob` *(lưu DB + notification cho HR; chấm điểm nền qua RabbitMQ sau khi CV/JD sẵn sàng)*
 - [✅] `GET /api/candidate/applications/{jobId}/status` — `GetApplicationStatus`
 - [✅] `DELETE /api/candidate/applications/{applicationId}` — `WithdrawApplication`
 - [✅] `POST /api/candidate/following/jobs/{jobId}` — `ToggleJobLike`
@@ -112,8 +112,8 @@
 - [✅] `GET /api/hr/jobs/options` — `GetJobOptions`
 - [✅] `GET /api/categories` — `GetCategories`
 - [✅] `GET /api/experienceLevels` — `GetExperienceLevels`
-- [✅] `POST /api/hr/jobs` — `CreateJob` *(CRUD DB; parse JD AI nền xử lý sau)*
-- [✅] `PUT /api/hr/jobs/{uid}` — `UpdateJob` *(CRUD DB; parse JD AI nền xử lý sau)*
+- [✅] `POST /api/hr/jobs` — `CreateJob` *(lưu DB rồi enqueue parse JD qua RabbitMQ)*
+- [✅] `PUT /api/hr/jobs/{uid}` — `UpdateJob` *(lưu DB rồi enqueue parse JD qua RabbitMQ; kết quả parse mới ghi đè kết quả đã lưu)*
 - [✅] `PATCH /api/hr/jobs/{uid}/close` — `CloseJob`
 - [✅] `PATCH /api/hr/jobs/{uid}/score-weights` — `UpdateScoreWeights` *(CRUD DB; rescore ứng viên qua AI service xử lý sau)*
 - [✅] `GET /api/hr/jobs/{uid}` — `GetJobDetail`
@@ -156,9 +156,9 @@
 
 ## Fire-and-forget, scoring và các side effect cần xử lý sau
 
-- **CV upload/parse/score:** `POST api/candidate/resumes` kích hoạt lưu file, parse/scoring AI và notification khi hoàn tất; xem `CandidateResumeUseCase`. Thiết kế Java theo async queue đã ghi trong sep11 (RabbitMQ ↔ scoring service), trạng thái job, retry/DLQ, idempotency và notification hoàn tất.
+- **CV upload/parse/score:** `POST api/candidate/resumes` lưu file + resume và command vào transactional outbox trong cùng transaction. Java dispatcher publish command lên RabbitMQ; Python worker consume, tải file từ S3/R2, parse và publish kết quả; Java result consumer lưu `cv_raw_text`, `parsed_cv`, `resume_embedding`. Java và Python chạy native; RabbitMQ chạy trong Docker Compose. Retry/DLQ được cấu hình ở hai chiều. Hiện chưa gửi notification cho client. Scoring ứng viên vẫn là đầu việc riêng.
 - **CV create/update / scoring:** `POST/PUT/DELETE api/candidate/cvs/**` cần kiểm kê các bước tạo CV, đồng bộ dữ liệu và gọi scoring; không giả định là CRUD đơn giản.
-- **Application + scoring:** `POST api/candidate/applications`, `POST api/hr/applications/{id}/rescore`, `POST .../narrative`, `POST .../status`; cần giữ kết quả scoring, tạo narrative, cập nhật trạng thái, thông báo hai phía và broadcast realtime.
+- **Application + scoring:** `POST api/candidate/applications` tạo application; Java đợi CV/JD parse xong rồi enqueue scoring qua RabbitMQ, lưu `match_score`, `score_details`, `scored_at`; chưa gửi realtime notification. `POST api/hr/applications/{id}/rescore`, `POST .../narrative`, `POST .../status` vẫn là các đầu việc cần đối chiếu riêng.
 - **Email bất đồng bộ:** các luồng đăng ký công ty, duyệt công ty, auth/reset password và thông báo email; đối chiếu `LazyEmailService` và hành vi best-effort. Không để lỗi email làm sai kết quả nghiệp vụ nếu .NET đang chạy fire-and-forget.
 - **File/S3:** upload resume, avatar, ERC, company branding/team images: giữ validate MIME/size, thay thế/xóa object cũ, xử lý partial failure; HR company Java đã có upload nhiều ảnh best-effort và delete file theo sep13.
 - **Thiết kế port:** ghi rõ với từng side effect nguồn kích hoạt, đồng bộ hay nền, retry, lỗi có ảnh hưởng HTTP response hay không, trạng thái quan sát được và cách tạo notification.
@@ -167,7 +167,10 @@
 
 - [x] Port toàn bộ 44 CRUD endpoints còn lại (Feedback, AdminFeedback, Public Company, Candidate CV Builder, Candidate Resumes/Applications/Following, HrJob & Taxonomy, Public Job, HrTalentSearch, HRRecruitment read).
 - [x] Port các endpoints phi-CRUD phần đồng bộ/DB/S3: Dashboards (`GET /api/admin/dashboard`, `GET /api/hr/dashboard`), đăng ký công ty/upload ERC (`POST /api/companies/register`, `POST /api/companies/upload-erc`), upload resume (`POST /api/candidate/resumes`), apply job (`POST /api/candidate/applications`), và cập nhật trạng thái đơn (`POST /api/hr/applications/{applicationId}/status`).
-- [ ] Tích hợp AI parsing/scoring/narrative nền qua RabbitMQ cho `UploadResume`, `ApplyJob`, `CreateJob`/`UpdateJob`/`UpdateScoreWeights`/`GetApplicationDetail`, `RescoreApplication`, `GenerateNarrative`.
+- [x] Tích hợp parse CV nền qua RabbitMQ cho `UploadResume` (Java outbox → Python RabbitMQ worker → Java result consumer; lưu kết quả vào DB, không gửi notification client).
+- [x] Tích hợp parse JD nền qua RabbitMQ cho `CreateJob` và `UpdateJob` (Java outbox → Python RabbitMQ worker → Java result consumer; parse result ghi đè `parsed_jd` và `jd_embedding`).
+- [x] Tích hợp chấm điểm nền qua RabbitMQ cho `ApplyJob`; Java đợi parsed CV/JD và embeddings sẵn sàng rồi gửi payload scoring sang Python, lưu kết quả vào application.
+- [ ] Tích hợp AI scoring/narrative nền qua RabbitMQ cho `CreateJob`/`UpdateJob`/`UpdateScoreWeights`/`GetApplicationDetail`, `RescoreApplication`, `GenerateNarrative`.
 - [x] Hoàn thành chat/notification realtime (15 REST endpoints + WebSocket/STOMP broker `/ws`).
 - [ ] Nối WebSocket/STOMP với frontend (`frontend/` dùng `@stomp/stompjs` kết nối `/ws` cho chat & notification realtime) + bổ sung `ChannelInterceptor` kiểm tra quyền `SUBSCRIBE` trên BE.
 - [ ] Port company và quan hệ user/company/jobs/CV; hiện `isCompanyActive` trong `GET /api/v1/users/me` còn `null` cho đến khi quan hệ được hoàn tất (sep12–sep13).

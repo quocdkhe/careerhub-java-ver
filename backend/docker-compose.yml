@@ -1,5 +1,23 @@
 # DEV ONLY: moi cau hinh o day chi dung cho local. Production dung Neon Postgres + Cloudflare R2.
 services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: careerhub-rabbitmq
+    restart: "no"
+    environment:
+      RABBITMQ_DEFAULT_USER: careerhub
+      RABBITMQ_DEFAULT_PASS: careerhub-dev
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   postgres:
     image: pgvector/pgvector:pg17
     container_name: careerhub-postgres
@@ -50,5 +68,6 @@ services:
       "
 
 volumes:
+  rabbitmq_data:
   postgres_data:
   minio_data:

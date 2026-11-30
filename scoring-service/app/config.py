@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     port: int = 8000
     log_level: str = "info"
 
+    # ---- RabbitMQ worker ----
+    rabbitmq_host: str = "127.0.0.1"
+    rabbitmq_port: int = 5672
+    rabbitmq_user: str = "careerhub"
+    rabbitmq_password: str = "careerhub-dev"
+    rabbitmq_prefetch: int = 2
+
     # ---- LLM provider ----
     llm_provider: Literal["anthropic", "groq", "gemini"] = "gemini"
 

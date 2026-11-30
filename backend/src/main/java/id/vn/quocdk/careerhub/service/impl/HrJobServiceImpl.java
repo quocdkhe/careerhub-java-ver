@@ -22,6 +22,7 @@ import id.vn.quocdk.careerhub.entity.JobLevelMapping;
 import id.vn.quocdk.careerhub.entity.JobSubcategory;
 import id.vn.quocdk.careerhub.entity.User;
 import id.vn.quocdk.careerhub.exception.UnauthorizedAccessException;
+import id.vn.quocdk.careerhub.messaging.AiCommandOutboxService;
 import id.vn.quocdk.careerhub.repository.CompanyBranchRepository;
 import id.vn.quocdk.careerhub.repository.JobCategoryRepository;
 import id.vn.quocdk.careerhub.repository.JobLevelMappingRepository;
@@ -41,6 +42,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -52,6 +55,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 @Service
 public class HrJobServiceImpl implements HrJobService {
@@ -70,6 +74,7 @@ public class HrJobServiceImpl implements HrJobService {
     private final JobLevelMappingRepository jobLevelMappingRepository;
     private final EntityManager entityManager;
     private final ObjectMapper objectMapper;
+    private final AiCommandOutboxService aiCommandOutboxService;
 
     public HrJobServiceImpl(
             JobRepository jobRepository,
@@ -80,7 +85,8 @@ public class HrJobServiceImpl implements HrJobService {
             JobLevelRepository jobLevelRepository,
             JobLevelMappingRepository jobLevelMappingRepository,
             EntityManager entityManager,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            AiCommandOutboxService aiCommandOutboxService) {
         this.jobRepository = jobRepository;
         this.userRepository = userRepository;
         this.jobCategoryRepository = jobCategoryRepository;
@@ -90,6 +96,7 @@ public class HrJobServiceImpl implements HrJobService {
         this.jobLevelMappingRepository = jobLevelMappingRepository;
         this.entityManager = entityManager;
         this.objectMapper = objectMapper;
+        this.aiCommandOutboxService = aiCommandOutboxService;
     }
 
     @Override
@@ -279,6 +286,7 @@ public class HrJobServiceImpl implements HrJobService {
 
         Job saved = jobRepository.save(job);
         saveJobLevels(saved, levels);
+        aiCommandOutboxService.enqueueJd(saved.getId(), buildJdText(request, branch));
         return saved.getId();
     }
 
@@ -339,6 +347,7 @@ public class HrJobServiceImpl implements HrJobService {
         jobLevelMappingRepository.deleteByJobId(uid);
         jobLevelMappingRepository.flush();
         saveJobLevels(job, levels);
+        aiCommandOutboxService.enqueueJd(uid, buildJdText(request, branch));
     }
 
     @Override
@@ -440,6 +449,40 @@ public class HrJobServiceImpl implements HrJobService {
         if (request.getExperienceLevels().stream().anyMatch(id -> id == null || id.equals(EMPTY_UUID))) {
             throw new IllegalArgumentException("One or more experience levels are invalid");
         }
+    }
+
+    private String buildJdText(CreateJobRequest request, CompanyBranch branch) {
+        List<String> parts = new ArrayList<>();
+        addJdPart(parts, "Job Title", request.getName());
+        if (request.getJobWorkType() != null) {
+            addJdPart(parts, "Work Type", request.getJobWorkType().name());
+        }
+        String location = String.join(", ", normalizeTags(Arrays.asList(branch.getAddress(), branch.getCity())));
+        addJdPart(parts, "Location", location);
+        addJdPart(parts, "Education", String.join(", ", normalizeTags(request.getEducation())));
+        addJdPart(parts, "Required Skills", String.join(", ", normalizeTags(request.getRequiredSkills())));
+        addJdPart(parts, "Preferred Skills", String.join(", ", normalizeTags(request.getPreferredSkills())));
+        addJdPart(parts, "Nice to Have Skills", String.join(", ", normalizeTags(request.getNiceToHave())));
+        addJdPart(parts, "Experience Requirement", request.getExperienceRequirement());
+        addJdPart(parts, "Responsibilities", stripHtml(request.getResponsibilities()));
+        addJdPart(parts, "Requirements", stripHtml(request.getRequirements()));
+        addJdPart(parts, "Benefits", stripHtml(request.getBenefits()));
+        return String.join("\n\n", parts);
+    }
+
+    private void addJdPart(List<String> parts, String label, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        parts.add(label + ":\n" + value.trim());
+    }
+
+    private String stripHtml(String html) {
+        if (html == null || html.isBlank()) {
+            return "";
+        }
+        String text = HtmlUtils.htmlUnescape(html.replaceAll("<[^>]+>", "\n"));
+        return text.replaceAll("[ \\t]*\\n[ \\t]*(\\n[ \\t]*)+", "\\n").trim();
     }
 
     private void validateScoreWeights(ScoreWeightsDto weights) {

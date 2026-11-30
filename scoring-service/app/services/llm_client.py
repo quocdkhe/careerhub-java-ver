@@ -139,12 +139,14 @@ def call_llm_json_sync(prompt: str, text: str) -> dict:
 
     if settings.llm_provider == "anthropic":
         client = get_anthropic()
+        print(f"[ai] sending structured request provider=anthropic model={settings.anthropic_model}", flush=True)
         response = client.messages.create(
             model=settings.anthropic_model,
             max_tokens=4096,
             temperature=0,
             messages=[{"role": "user", "content": full_prompt}],
         )
+        print("[ai] structured request completed provider=anthropic", flush=True)
         content = response.content[0].text.strip()
         if content.startswith("```"):
             content = content.split("```", 2)[1]
@@ -155,21 +157,25 @@ def call_llm_json_sync(prompt: str, text: str) -> dict:
 
     if settings.llm_provider == "gemini":
         client = get_gemini()
+        print(f"[ai] sending structured request provider=gemini model={settings.gemini_model}", flush=True)
         response = client.chat.completions.create(
             model=settings.gemini_model,
             messages=[{"role": "user", "content": full_prompt}],
             response_format={"type": "json_object"},
             temperature=0,
         )
+        print("[ai] structured request completed provider=gemini", flush=True)
         return _parse_llm_json(response.choices[0].message.content)
 
     client = get_groq()
+    print(f"[ai] sending structured request provider=groq model={settings.groq_model}", flush=True)
     response = client.chat.completions.create(
         model=settings.groq_model,
         messages=[{"role": "user", "content": full_prompt}],
         response_format={"type": "json_object"},
         temperature=0,
     )
+    print("[ai] structured request completed provider=groq", flush=True)
     return _parse_llm_json(response.choices[0].message.content)
 
 

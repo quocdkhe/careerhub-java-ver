@@ -1,15 +1,17 @@
 # AI Service — CV/JD Matching Microservice
 
-Stateless FastAPI service that powers a .NET-based hiring platform with AI-driven CV parsing, JD parsing, multi-dimensional scoring, and LLM-generated candidate evaluations.
+FastAPI service and RabbitMQ worker for AI-driven CV parsing, JD parsing, multi-dimensional scoring, and LLM-generated candidate evaluations.
 
 ## Architecture
 
 ```
-ReactJS  ──→  .NET API  ──→  PostgreSQL
-                  ↕ HTTP (Docker internal network)
-            Python AI Service (this repo)
-              - stateless: no DB, no auth
-              - 4 endpoints under /ai
+Java API  ──→  PostgreSQL + transactional outbox
+    │                    │
+    └── RabbitMQ commands ──→ Python worker ──→ RabbitMQ results ──→ Java result consumers
+                                  │
+                                  └── downloads CVs from S3/R2
+
+FastAPI HTTP endpoints remain available for Swagger and direct/manual use.
 ```
 
 ## Endpoints
@@ -71,12 +73,26 @@ GEMINI_API_KEY=...
 
 ### 3. Run the Server
 
+Start RabbitMQ separately with Docker Compose. Then run this script from `scoring-service` to start
+the Python worker and FastAPI natively. Their output is shown in the terminal:
+
 ```bash
-uvicorn app.main:app --reload --port 8000
-# or: ./run.sh start   (./run.sh stop to kill it)
+./run.sh start
 ```
 
+Stop the Python worker and FastAPI with:
+
+```bash
+./run.sh stop
+```
+
+RabbitMQ remains running in Docker Compose.
+
 Open `http://localhost:8000/docs` for Swagger.
+
+The Java application connects to RabbitMQ at `127.0.0.1:5672` by default. Set `RABBITMQ_HOST`,
+`RABBITMQ_PORT`, `RABBITMQ_USER`, and `RABBITMQ_PASSWORD` in the Python `.env` if needed. For the
+local compose setup, the defaults are `careerhub` / `careerhub-dev`.
 
 ### 4. Docker Deployment
 
@@ -111,7 +127,7 @@ MVP_AI_Matching/
 ├── .env.example
 ├── Dockerfile
 ├── docker-compose.yml
-└── run.sh                       start/stop helper for local uvicorn
+└── run.sh                       start/stop helper for RabbitMQ, worker, and FastAPI
 ```
 
 ## Testing
@@ -124,12 +140,16 @@ All tests are self-contained unit tests (LLM calls and geocoding are monkeypatch
 
 ## Manual Smoke Test
 
-Against a running server (mirrors the real .NET integration flow: health → parse-jd → parse-cv → score):
+Against a running server (manual HTTP smoke path: health → parse-jd → parse-cv → score):
 
 ```bash
 python quick_test.py --base-url http://localhost:8000
 ```
 
-## How .NET Calls This Service
+## Java RabbitMQ integration
 
-After R2 upload, .NET fires an HTTP call to `http://ai-service:8000/ai/parse-cv` with the CV's R2 URL(s). The AI service downloads, parses, and embeds each CV, returning structured JSON that .NET persists to PostgreSQL. Scoring is then triggered separately via `/ai/score`, and a qualitative narrative can be requested either inline (`include_narrative=true`) or standalone via `/ai/evaluate`.
+For CV/JD parsing and application scoring, Java writes commands to its transactional outbox and
+publishes them to RabbitMQ. The worker consumes CV, JD, and ready-application score commands, then
+publishes results for Java to persist. Java does not call `/ai/parse-cv`, `/ai/parse-jd`, or
+`/ai/score` over HTTP; those routes remain available for Swagger and manual callers. Qualitative
+narrative is available separately via `/ai/evaluate`.

@@ -50,11 +50,14 @@ def _get_gemini_embed() -> OpenAI:
 def _embed_sync(text: str) -> list[float]:
     """Gọi API embeddings của Gemini cho 1 đoạn text, trả về vector 3072 chiều."""
     client = _get_gemini_embed()
+    print(f"[ai] sending embedding request provider=gemini model={settings.gemini_embed_model}", flush=True)
     response = client.embeddings.create(
         model=settings.gemini_embed_model,
         input=text,
     )
-    return response.data[0].embedding
+    embedding = response.data[0].embedding
+    print(f"[ai] embedding request completed dimensions={len(embedding)}", flush=True)
+    return embedding
 
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@ uvicorn[standard]>=0.29.0
 # --- Config & Validation ---
 pydantic>=2.5.0
 pydantic-settings>=2.1.0          # load .env
+aio-pika>=9.4.0                   # RabbitMQ worker
 
 # --- Document Processing (Stage 1) ---
 pymupdf>=1.24.0                   # PDF extraction (fitz) — smart layout

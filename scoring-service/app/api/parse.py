@@ -5,20 +5,13 @@ POST /ai/parse-cv  — S3/R2 URL(s) → cv_raw_text + ParsedCV + embedding (per 
 
 from __future__ import annotations
 
-import asyncio
 import json
-import logging
-import re
 
-import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, field_validator, model_validator
 
 from app.schemas import ParsedCV, ParsedJD
-from app.services.pdf_extractor import extract_text
-from app.services.parser import parse_cv as parse_cv_text
-from app.services.parser import parse_jd as parse_jd_text
-from app.services.embedder import embed
+from app.services.parse_workflows import parse_cv_urls, parse_jd_content
 
 router = APIRouter()
 
@@ -100,18 +93,7 @@ async def parse_jd_endpoint(request: Request) -> ParseJDResponse:
     if not jd_text:
         raise HTTPException(status_code=400, detail="jd_text is empty")
 
-    parsed = await parse_jd_text(jd_text)
-    jd_embedding = None
-    error_message = None
-    try:
-        jd_embedding = await embed(parsed.build_embed_text())
-    except Exception as e:
-        error_message = f"Embed failed: {e}"
-        # Log the error for debugging purposes
-        import logging
-        logging.error(f"Error embedding JD: {e}")
-
-    return ParseJDResponse(parsed_jd=parsed, jd_embedding=jd_embedding, error=error_message)
+    return ParseJDResponse(**(await parse_jd_content(jd_text)))
 
 
 # ---------------------------------------------------------------------------
@@ -158,89 +140,6 @@ class ParseCVResult(BaseModel):
 
 class ParseCVResponse(BaseModel):
     results: list[ParseCVResult]
-
-
-async def _fetch_file(url: str, client: httpx.AsyncClient) -> tuple[bytes, str]:
-    """Download file from URL. Returns (bytes, filename). Retries up to 3x on transient errors."""
-    last_exc: Exception | None = None
-    for attempt in range(3):
-        try:
-            resp = await client.get(url, follow_redirects=True, timeout=30.0)
-            resp.raise_for_status()
-            break
-        except (httpx.TransportError, httpx.ConnectError) as e:
-            last_exc = e
-            await asyncio.sleep(1.5 * (attempt + 1))
-    else:
-        raise last_exc
-
-    # Try Content-Disposition header first
-    filename = ""
-    cd = resp.headers.get("content-disposition", "")
-    if cd:
-        m = re.search(r'filename\*?=(?:UTF-8\'\')?["\']?([^"\';\r\n]+)', cd, re.IGNORECASE)
-        if m:
-            filename = m.group(1).strip().strip('"\'')
-
-    # Fallback: last path segment (strip query string)
-    if not filename:
-        filename = url.split("?")[0].rstrip("/").split("/")[-1]
-
-    # Ensure recognizable extension
-    if "." not in filename.rsplit("/", 1)[-1]:
-        ct = resp.headers.get("content-type", "")
-        ext = ".docx" if ("wordprocessingml" in ct or "docx" in ct) else ".pdf"
-        filename += ext
-
-    return resp.content, filename
-
-
-async def _process_one(url: str, client: httpx.AsyncClient) -> ParseCVResult:
-    """Full pipeline for a single CV URL: download → extract → parse → embed."""
-    try:
-        file_bytes, filename = await _fetch_file(url, client)
-    except httpx.HTTPStatusError as e:
-        return ParseCVResult(url=url, error=f"HTTP {e.response.status_code} when downloading file")
-    except httpx.RequestError as e:
-        return ParseCVResult(url=url, error=f"Network error: {e}")
-
-    try:
-        raw_text = extract_text(file_bytes, filename)
-    except ValueError as e:
-        return ParseCVResult(url=url, error=str(e))
-
-    if not raw_text.strip():
-        return ParseCVResult(url=url, error="No text could be extracted from file")
-
-    try:
-        parsed = await parse_cv_text(raw_text)
-    except Exception as e:
-        logging.exception(f"Parse failed for {url}")
-        return ParseCVResult(url=url, error=f"Parse/embed failed: {e}")
-
-    if not parsed.is_resume:
-        # Not a CV at all (e.g. a research paper) — no point embedding it,
-        # and downstream /score, /evaluate should not treat this as a
-        # real candidate profile.
-        return ParseCVResult(
-            url=url,
-            cv_raw_text=raw_text,
-            parsed_cv=parsed,
-            error="Tài liệu tải lên không phải là CV/hồ sơ ứng viên hợp lệ",
-        )
-
-    try:
-        cv_embedding = await embed(parsed.build_embed_text())
-    except Exception as e:
-        logging.exception(f"Embed failed for {url}")
-        return ParseCVResult(url=url, cv_raw_text=raw_text, parsed_cv=parsed, error=f"Parse/embed failed: {e}")
-
-    return ParseCVResult(
-        url=url,
-        cv_raw_text=raw_text,
-        parsed_cv=parsed,
-        cv_embedding=cv_embedding,
-    )
 
 
 @router.post(
@@ -293,8 +192,5 @@ async def parse_cv_endpoint(body: ParseCVRequest) -> ParseCVResponse:
     Each result includes `cv_raw_text`, `parsed_cv`, `embedding` on success,
     or `error` (non-null) if that individual CV failed — other CVs are unaffected.
     """
-    async with httpx.AsyncClient() as client:
-        results = await asyncio.gather(
-            *[_process_one(url, client) for url in body.cv_urls]
-        )
+    results = await parse_cv_urls(body.cv_urls)
     return ParseCVResponse(results=list(results))

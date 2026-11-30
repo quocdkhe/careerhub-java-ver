@@ -1,1 +1,72 @@
-{}
+{
+  "cloudflare tunnel": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "codex": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "coursera": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "gemini embeddings": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "portainer": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "software development lifecycle specialization": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "software development lifecycle specialization – coursera": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "tailscale": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "ui/ux design – coursera": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  },
+  "visual paradigm": {
+    "count": 1,
+    "last_seen": "2026-11-30",
+    "seen_in_cvs": [
+      "Đoàn Kiến Quốc"
+    ]
+  }
+}

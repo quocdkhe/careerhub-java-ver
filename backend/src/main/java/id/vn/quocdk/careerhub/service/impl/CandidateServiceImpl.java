@@ -12,6 +12,7 @@ import id.vn.quocdk.careerhub.entity.Resume;
 import id.vn.quocdk.careerhub.entity.User;
 import id.vn.quocdk.careerhub.entity.UserRole;
 import id.vn.quocdk.careerhub.exception.UnauthorizedAccessException;
+import id.vn.quocdk.careerhub.messaging.AiCommandOutboxService;
 import id.vn.quocdk.careerhub.repository.ApplicationRepository;
 import id.vn.quocdk.careerhub.repository.JobRepository;
 import id.vn.quocdk.careerhub.repository.ResumeRepository;
@@ -46,6 +47,7 @@ public class CandidateServiceImpl implements CandidateService {
     private final EntityManager entityManager;
     private final FileService fileService;
     private final ObjectMapper objectMapper;
+    private final AiCommandOutboxService aiCommandOutboxService;
 
     public CandidateServiceImpl(
             ResumeRepository resumeRepository,
@@ -55,7 +57,8 @@ public class CandidateServiceImpl implements CandidateService {
             NotificationService notificationService,
             EntityManager entityManager,
             FileService fileService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            AiCommandOutboxService aiCommandOutboxService) {
         this.resumeRepository = resumeRepository;
         this.applicationRepository = applicationRepository;
         this.jobRepository = jobRepository;
@@ -64,6 +67,7 @@ public class CandidateServiceImpl implements CandidateService {
         this.entityManager = entityManager;
         this.fileService = fileService;
         this.objectMapper = objectMapper;
+        this.aiCommandOutboxService = aiCommandOutboxService;
     }
 
     @Override
@@ -91,6 +95,7 @@ public class CandidateServiceImpl implements CandidateService {
                 .isPublic(false)
                 .build();
         Resume saved = resumeRepository.save(resume);
+        aiCommandOutboxService.enqueueCv(saved.getId(), saved.getFileUrl());
         return toResumeResponse(saved);
     }
 

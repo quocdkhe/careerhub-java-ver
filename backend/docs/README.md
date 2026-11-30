@@ -1,5 +1,9 @@
 # docs
 
+## RABBITMQ_FLOW.md
+
+Current RabbitMQ architecture and CV/JD parsing message flows for local development.
+
 ## dotnet-openapi-spec.json
 
 A snapshot of the **old .NET backend's** full OpenAPI/Swagger spec
