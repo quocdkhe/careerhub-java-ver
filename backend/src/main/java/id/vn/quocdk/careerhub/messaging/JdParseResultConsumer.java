@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
+/** Consumes Python JD parse results and persists parsed job content and its embedding. */
 public class JdParseResultConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(JdParseResultConsumer.class);
@@ -20,11 +21,13 @@ public class JdParseResultConsumer {
     private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbcTemplate;
 
+    /** Creates the consumer with JSON decoding and database update dependencies. */
     public JdParseResultConsumer(ObjectMapper objectMapper, JdbcTemplate jdbcTemplate) {
         this.objectMapper = objectMapper;
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /** Decodes one JD result, ignores failed parses, and applies successful or partial output to its job. */
     @RabbitListener(queues = AiRabbitConfig.JD_RESULT_QUEUE)
     public void consume(Message message) throws Exception {
         JsonNode result = objectMapper.readTree(new String(message.getBody(), StandardCharsets.UTF_8));
@@ -56,6 +59,7 @@ public class JdParseResultConsumer {
         }
     }
 
+    /** Converts a JSON numeric array into the PostgreSQL vector literal accepted by pgvector. */
     private String vectorLiteral(JsonNode embedding) {
         if (embedding == null || !embedding.isArray() || embedding.isEmpty()) return null;
         StringBuilder vector = new StringBuilder("[");

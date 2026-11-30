@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Stores an AI command durably until RabbitMQ confirms that it has been published. */
 @Getter
 @Setter
 @Builder

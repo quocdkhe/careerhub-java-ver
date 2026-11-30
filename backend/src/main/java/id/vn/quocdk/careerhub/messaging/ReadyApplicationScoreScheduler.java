@@ -14,18 +14,24 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
+/** Finds submitted applications whose CV and JD parsing are ready, then queues score commands. */
 public class ReadyApplicationScoreScheduler {
     private static final Logger log = LoggerFactory.getLogger(ReadyApplicationScoreScheduler.class);
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final AiCommandOutboxService outbox;
 
+    /** Creates the scheduler with database access, JSON conversion, and the transactional outbox writer. */
     public ReadyApplicationScoreScheduler(JdbcTemplate jdbc, ObjectMapper mapper, AiCommandOutboxService outbox) {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.outbox = outbox;
     }
 
+    /**
+     * Periodically locks a batch of eligible applications, builds the Python score request from
+     * persisted parse and embedding data, and records each score command in the outbox.
+     */
     @Scheduled(fixedDelayString = "${app.rabbitmq.score-poll-interval-ms:2000}")
     @Transactional
     public void enqueueReadyApplications() {

@@ -13,16 +13,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
+/** Consumes Python application score results and persists the score and complete detail document. */
 public class ApplicationScoreResultConsumer {
     private static final Logger log = LoggerFactory.getLogger(ApplicationScoreResultConsumer.class);
     private final ObjectMapper mapper;
     private final JdbcTemplate jdbc;
 
+    /** Creates the consumer with JSON decoding and database update dependencies. */
     public ApplicationScoreResultConsumer(ObjectMapper mapper, JdbcTemplate jdbc) {
         this.mapper = mapper;
         this.jdbc = jdbc;
     }
 
+    /** Decodes one score result and saves successful scoring output against the submitted application. */
     @RabbitListener(queues = AiRabbitConfig.SCORE_RESULT_QUEUE)
     public void consume(Message message) throws Exception {
         JsonNode result = mapper.readTree(new String(message.getBody(), StandardCharsets.UTF_8));

@@ -12,17 +12,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Writes AI commands to the database outbox in the caller's transaction before asynchronous publish. */
 @Service
+/** Writes AI commands to the database outbox in the caller's transaction before asynchronous publish. */
 public class AiCommandOutboxService {
 
     private final RabbitOutboxRepository outboxRepository;
     private final ObjectMapper objectMapper;
 
+    /** Creates the service with its outbox store and JSON serializer. */
     public AiCommandOutboxService(RabbitOutboxRepository outboxRepository, ObjectMapper objectMapper) {
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
     }
 
+    /** Adds a CV parsing command to the current transaction's outbox. */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID enqueueCv(UUID resumeId, String fileUrl) {
         UUID taskId = UUID.randomUUID();
@@ -31,6 +35,7 @@ public class AiCommandOutboxService {
         return taskId;
     }
 
+    /** Adds a job description parsing command to the current transaction's outbox. */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID enqueueJd(UUID jobId, String jdText) {
         UUID taskId = UUID.randomUUID();
@@ -39,6 +44,7 @@ public class AiCommandOutboxService {
         return taskId;
     }
 
+    /** Adds an application scoring command to the current transaction's outbox. */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID enqueueScore(UUID applicationId, Map<String, Object> scoreInput) {
         UUID taskId = UUID.randomUUID();
@@ -49,6 +55,7 @@ public class AiCommandOutboxService {
         return taskId;
     }
 
+    /** Serializes and persists one command using the configured exchange and routing key. */
     private void save(UUID taskId, String routingKey, Map<String, Object> payload) {
         try {
             Instant now = Instant.now();

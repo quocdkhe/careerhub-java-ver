@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     port: int = 8000
     log_level: str = "info"
 
-    # ---- RabbitMQ worker ----
+    # ---- RabbitMQ worker connection and consumer settings ----
     rabbitmq_host: str = "127.0.0.1"
     rabbitmq_port: int = 5672
     rabbitmq_user: str = "careerhub"

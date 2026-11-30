@@ -14,7 +14,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Publishes pending transactional outbox commands to RabbitMQ and records delivery attempts. */
 @Component
+/** Publishes pending transactional outbox commands to RabbitMQ and records delivery attempts. */
 public class AiCommandOutboxDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(AiCommandOutboxDispatcher.class);
@@ -22,11 +24,16 @@ public class AiCommandOutboxDispatcher {
     private final RabbitOutboxRepository outboxRepository;
     private final RabbitTemplate rabbitTemplate;
 
+    /** Creates the dispatcher with the durable outbox repository and configured RabbitTemplate. */
     public AiCommandOutboxDispatcher(RabbitOutboxRepository outboxRepository, RabbitTemplate rabbitTemplate) {
         this.outboxRepository = outboxRepository;
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    /**
+     * Polls eligible outbox records, publishes persistent JSON messages with publisher confirms,
+     * and schedules backoff retries for failed or unroutable sends.
+     */
     @Scheduled(fixedDelayString = "${app.rabbitmq.outbox.poll-interval-ms:1000}")
     @Transactional
     public void dispatchPending() {
@@ -64,6 +71,7 @@ public class AiCommandOutboxDispatcher {
         }
     }
 
+    /** Truncates an error description before storing it in the outbox record. */
     private String truncate(String message, int maxLength) {
         if (message == null || message.length() <= maxLength) return message;
         return message.substring(0, maxLength);

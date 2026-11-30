@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
+/** Consumes Python CV parse results and persists parsed content and embeddings on the resume. */
 public class CvParseResultConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(CvParseResultConsumer.class);
@@ -20,11 +21,13 @@ public class CvParseResultConsumer {
     private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbcTemplate;
 
+    /** Creates the consumer with JSON decoding and database update dependencies. */
     public CvParseResultConsumer(ObjectMapper objectMapper, JdbcTemplate jdbcTemplate) {
         this.objectMapper = objectMapper;
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /** Decodes one CV result, validates its status and payload, then updates the matching resume. */
     @RabbitListener(queues = AiRabbitConfig.CV_RESULT_QUEUE)
     public void consume(Message message) throws Exception {
         JsonNode result = objectMapper.readTree(new String(message.getBody(), StandardCharsets.UTF_8));
@@ -61,10 +64,12 @@ public class CvParseResultConsumer {
         }
     }
 
+    /** Converts an optional JSON scalar into nullable text for the resume columns. */
     private String textOrNull(JsonNode node) {
         return node == null || node.isNull() ? null : node.asText();
     }
 
+    /** Converts a JSON numeric array into the PostgreSQL vector literal accepted by pgvector. */
     private String vectorLiteral(JsonNode embedding) {
         if (embedding == null || !embedding.isArray() || embedding.isEmpty()) {
             return null;

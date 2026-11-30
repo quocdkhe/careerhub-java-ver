@@ -1,4 +1,8 @@
-"""RabbitMQ consumer for Java CV/JD parse and application scoring commands."""
+"""RabbitMQ consumer for Java CV/JD parse and application scoring commands.
+
+The worker owns the Python side of the durable command/result flow: it declares queues,
+processes commands, publishes results, retries transient failures, and dead-letters exhausted work.
+"""
 
 from __future__ import annotations
 
@@ -35,10 +39,12 @@ RETRY_DELAY_MS = 3000
 
 
 def _json_bytes(payload: dict[str, Any]) -> bytes:
+    """Serialize a message payload to compact UTF-8 JSON after normalizing model values."""
     return json.dumps(jsonable_encoder(payload), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 async def _publish_result(exchange, routing_key: str, payload: dict[str, Any]) -> None:
+    """Publish one persistent task result and require RabbitMQ to route it to a bound queue."""
     task_id = payload.get("task_id", "unknown")
     print(
         f"[rabbit-worker] publishing result task_id={task_id} route={routing_key} "
@@ -59,6 +65,7 @@ async def _publish_result(exchange, routing_key: str, payload: dict[str, Any]) -
 
 
 async def _process_cv(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run the shared CV parse workflow for a command and shape its result message."""
     task_id = payload["task_id"]
     resume_id = payload["resume_id"]
     cv_url = payload["file_url"]
@@ -81,6 +88,7 @@ async def _process_cv(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _process_jd(payload: dict[str, Any]) -> dict[str, Any]:
+    """Run the shared JD parse workflow for a command and shape its result message."""
     task_id = payload["task_id"]
     job_id = payload["job_id"]
     print(f"[rabbit-worker] starting JD task_id={task_id} job_id={job_id}", flush=True)
@@ -100,6 +108,7 @@ async def _process_jd(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _process_score(payload: dict[str, Any]) -> dict[str, Any]:
+    """Validate and score an application command using the same endpoint logic as HTTP scoring."""
     task_id = payload["task_id"]
     application_id = payload["application_id"]
     print(f"[rabbit-worker] starting score task_id={task_id} application_id={application_id}", flush=True)
@@ -115,6 +124,7 @@ async def _process_score(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _retry_or_dead_letter(message: AbstractIncomingMessage, retry_exchange, dlq_exchange, task_type: str) -> None:
+    """Republish a failed command for delayed retry or route it to the task's dead-letter queue."""
     headers = dict(message.headers or {})
     attempts = int(headers.get("x-retry-count", 0))
     if attempts < MAX_RETRIES:
@@ -148,7 +158,9 @@ async def _retry_or_dead_letter(message: AbstractIncomingMessage, retry_exchange
 
 
 def _make_handler(task_type: str, result_exchange, retry_exchange, dlq_exchange):
+    """Build the async consumer callback that processes, acknowledges, or retries one task type."""
     async def handle(message: AbstractIncomingMessage) -> None:
+        """Process one delivery, publish its result before ack, and retry unexpected failures."""
         print(
             f"[rabbit-worker] received command type={task_type} "
             f"message_id={message.message_id or 'unknown'}",
@@ -185,6 +197,7 @@ def _make_handler(task_type: str, result_exchange, retry_exchange, dlq_exchange)
 
 
 async def serve() -> None:
+    """Connect to RabbitMQ, declare the durable task topology, and consume all AI command queues."""
     connection = await aio_pika.connect_robust(
         host=settings.rabbitmq_host,
         port=settings.rabbitmq_port,
@@ -232,6 +245,7 @@ async def serve() -> None:
 
 
 def main() -> None:
+    """Configure worker logging and run its asynchronous RabbitMQ service loop."""
     logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
     asyncio.run(serve())
 
