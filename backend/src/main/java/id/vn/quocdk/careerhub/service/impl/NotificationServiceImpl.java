@@ -17,6 +17,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class NotificationServiceImpl implements NotificationService {
@@ -46,11 +48,14 @@ public class NotificationServiceImpl implements NotificationService {
                 .isRead(false)
                 .build());
         NotificationResponse dto = toResponse(saved);
-        try {
-            messagingTemplate.convertAndSend("/topic/users/" + recipient.getId() + "/notifications", dto);
-        } catch (Exception ex) {
-            log.warn("Failed to broadcast notification {} over WebSocket", saved.getId(), ex);
-        }
+        UUID recipientId = recipient.getId();
+        runAfterCommit(() -> {
+            try {
+                messagingTemplate.convertAndSend("/topic/users/" + recipientId + "/notifications", dto);
+            } catch (Exception ex) {
+                log.warn("Failed to broadcast notification {} over WebSocket", saved.getId(), ex);
+            }
+        });
         return dto;
     }
 
@@ -90,5 +95,18 @@ public class NotificationServiceImpl implements NotificationService {
                 .isRead(n.isRead())
                 .createdAt(n.getCreatedAt())
                 .build();
+    }
+
+    private static void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 }

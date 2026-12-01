@@ -6,6 +6,7 @@ import id.vn.quocdk.careerhub.dto.response.ApplicationDetailResponse;
 import id.vn.quocdk.careerhub.dto.response.CandidateResponse;
 import id.vn.quocdk.careerhub.dto.response.HrDashboardResponse;
 import id.vn.quocdk.careerhub.dto.response.JobItemResponse;
+import id.vn.quocdk.careerhub.dto.response.NarrativeResultResponse;
 import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.security.UserPrincipal;
 import id.vn.quocdk.careerhub.service.HrDashboardService;
@@ -84,6 +85,15 @@ public class HrRecruitmentController {
             @PathVariable("applicationId") UUID applicationId) {
         return ResponseEntity.ok(ApiResponse.success(
                 hrRecruitmentService.getApplicationDetail(principal.id(), applicationId)));
+    }
+
+    @PostMapping("/applications/{applicationId}/narrative")
+    @Operation(summary = "Generate qualitative AI narrative for an application")
+    public ResponseEntity<ApiResponse<NarrativeResultResponse>> generateNarrative(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable("applicationId") UUID applicationId) {
+        NarrativeResultResponse result = hrRecruitmentService.generateNarrative(principal.id(), applicationId);
+        return ResponseEntity.ok(new ApiResponse<>(true, 200, "Tạo gợi ý từ AI thành công", null, result));
     }
 
     @PostMapping("/applications/{applicationId}/status")

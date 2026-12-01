@@ -314,8 +314,7 @@ function ChatNavButton({ role }: { role: NavUserData["role"] }) {
 
 export function NotificationBell() {
   const [open, setOpen] = React.useState(false)
-  // No auto-fetch on login/mount — only once the user actually opens the bell.
-  const { data, isLoading } = useNotifications(1, 10, { enabled: open })
+  const { data, isLoading } = useNotifications(1, 10)
   const markAllAsRead = useMarkAllNotificationsAsRead()
 
   const unreadCount = data?.data?.unreadCount ?? 0

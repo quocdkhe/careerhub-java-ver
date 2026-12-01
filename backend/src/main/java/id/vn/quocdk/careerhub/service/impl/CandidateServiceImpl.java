@@ -190,17 +190,20 @@ public class CandidateServiceImpl implements CandidateService {
                             User.class)
                     .setParameter("role", UserRole.HR)
                     .setParameter("companyId", job.getCompany().getId())
-                    .setMaxResults(1)
                     .getResultList();
             if (hrs.isEmpty()) {
                 return;
             }
-            notificationService.createNotification(
-                    hrs.get(0),
-                    "NewApplication",
-                    "Có đơn ứng tuyển mới",
-                    String.format("%s vừa ứng tuyển vào vị trí \"%s\"", app.getName(), job.getTitle()),
-                    "/hr/quan-li-ung-vien?jobId=" + job.getId());
+            String subtitle = String.format("%s vừa ứng tuyển vào vị trí \"%s\"", app.getName(), job.getTitle());
+            String link = "/hr/quan-li-ung-vien?jobId=" + job.getId();
+            for (User hr : hrs) {
+                notificationService.createNotification(
+                        hr,
+                        "NewApplication",
+                        "Có đơn ứng tuyển mới",
+                        subtitle,
+                        link);
+            }
         } catch (Exception ex) {
             log.error("Failed to send new-application notification for application {}", app.getId(), ex);
         }

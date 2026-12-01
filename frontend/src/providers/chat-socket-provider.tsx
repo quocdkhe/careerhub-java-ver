@@ -10,12 +10,17 @@ import {
 } from "react";
 import { Client, type IMessage } from "@stomp/stompjs";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import api, { authEvents, SESSION_EXPIRED_EVENT } from "@/api/api";
 import { chatKeys } from "@/api/chat.api";
+import { hrRecruitmentQueryKeys } from "@/api/hr-recruitment.api";
+import { jobApplicationQueryKeys } from "@/api/job-application.api";
+import { notificationKeys } from "@/api/notification.api";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { PageResult, ResponseEntity } from "@/types/base";
 import { MessageDto } from "@/types/chat";
+import { NotificationDto, NotificationListDto } from "@/types/notification";
 
 interface ChatSocketContextValue {
   client: Client | null;
@@ -93,6 +98,56 @@ export function ChatSocketProvider({ children }: { children: ReactNode }) {
                 : chatKeys.candidateConversationsList(),
           });
         });
+
+        stompClient.subscribe(
+          `/topic/users/${userId}/notifications`,
+          (frame: IMessage) => {
+            let incoming: NotificationDto;
+            try {
+              incoming = JSON.parse(frame.body) as NotificationDto;
+            } catch {
+              return;
+            }
+
+            queryClient.setQueriesData<ResponseEntity<NotificationListDto>>(
+              { queryKey: notificationKeys.all },
+              (old) => {
+                if (!old?.data) return old;
+                const existing = old.data.notifications.items;
+                if (existing.some((n) => n.id === incoming.id)) {
+                  return old;
+                }
+                return {
+                  ...old,
+                  data: {
+                    ...old.data,
+                    unreadCount: old.data.unreadCount + (incoming.isRead ? 0 : 1),
+                    notifications: {
+                      ...old.data.notifications,
+                      items: [incoming, ...existing],
+                      totalCount: old.data.notifications.totalCount + 1,
+                    },
+                  },
+                };
+              }
+            );
+            queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+
+            if (incoming.type === "NewApplication") {
+              queryClient.invalidateQueries({
+                queryKey: hrRecruitmentQueryKeys.all,
+              });
+            } else if (incoming.type === "ApplicationStatusChanged") {
+              queryClient.invalidateQueries({
+                queryKey: jobApplicationQueryKeys.myApplications,
+              });
+            }
+
+            toast.info(incoming.title, {
+              description: incoming.subtitle ?? undefined,
+            });
+          }
+        );
       },
       onDisconnect: () => {
         setIsConnected(false);

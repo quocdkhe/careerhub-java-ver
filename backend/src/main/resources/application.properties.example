@@ -80,6 +80,11 @@ app.reset-password-path=/reset-password
 # spring.rabbitmq.listener.simple.retry.initial-interval=2000
 
 # ===================================================================
+# AI SERVICE - synchronous HTTP client (e.g. /ai/evaluate narrative)
+# ===================================================================
+app.ai-service.base-url=${AI_SERVICE_URL:http://127.0.0.1:8000}
+
+# ===================================================================
 # MAIL - email notifications (forgot/reset password). Fill in real values via
 # environment variables, never commit real SMTP credentials here.
 # ===================================================================

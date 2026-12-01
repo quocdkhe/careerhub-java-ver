@@ -7,6 +7,7 @@ import id.vn.quocdk.careerhub.dto.request.ScoreWeightsDto;
 import id.vn.quocdk.careerhub.dto.response.ApplicationDetailResponse;
 import id.vn.quocdk.careerhub.dto.response.CandidateResponse;
 import id.vn.quocdk.careerhub.dto.response.JobItemResponse;
+import id.vn.quocdk.careerhub.dto.response.NarrativeResultResponse;
 import id.vn.quocdk.careerhub.dto.response.PageResponse;
 import id.vn.quocdk.careerhub.entity.Application;
 import id.vn.quocdk.careerhub.entity.Job;
@@ -16,6 +17,7 @@ import id.vn.quocdk.careerhub.exception.UnauthorizedAccessException;
 import id.vn.quocdk.careerhub.repository.ApplicationRepository;
 import id.vn.quocdk.careerhub.repository.JobRepository;
 import id.vn.quocdk.careerhub.repository.UserRepository;
+import id.vn.quocdk.careerhub.service.AiServiceClient;
 import id.vn.quocdk.careerhub.service.HrRecruitmentService;
 import id.vn.quocdk.careerhub.service.NotificationService;
 import id.vn.quocdk.careerhub.util.ApplicationStatusDisplay;
@@ -47,6 +49,7 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
     private final NotificationService notificationService;
+    private final AiServiceClient aiServiceClient;
     private final EntityManager entityManager;
     private final ObjectMapper objectMapper;
 
@@ -55,12 +58,14 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
             JobRepository jobRepository,
             ApplicationRepository applicationRepository,
             NotificationService notificationService,
+            AiServiceClient aiServiceClient,
             EntityManager entityManager,
             ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.jobRepository = jobRepository;
         this.applicationRepository = applicationRepository;
         this.notificationService = notificationService;
+        this.aiServiceClient = aiServiceClient;
         this.entityManager = entityManager;
         this.objectMapper = objectMapper;
     }
@@ -155,25 +160,7 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
     @Transactional(readOnly = true)
     public ApplicationDetailResponse getApplicationDetail(UUID userId, UUID applicationId) {
         User user = requireHrWithCompany(userId);
-        List<Application> list = entityManager.createQuery(
-                        """
-                        SELECT a FROM Application a
-                        JOIN FETCH a.job j
-                        LEFT JOIN FETCH a.resume r
-                        WHERE a.id = :id
-                        """,
-                        Application.class)
-                .setParameter("id", applicationId)
-                .setMaxResults(1)
-                .getResultList();
-
-        if (list.isEmpty()) {
-            throw new NoSuchElementException("Không tìm thấy đơn ứng tuyển");
-        }
-        Application app = list.get(0);
-        if (!app.getJob().getCompany().getId().equals(user.getCompany().getId())) {
-            throw new NoSuchElementException("Không tìm thấy đơn ứng tuyển");
-        }
+        Application app = findOwnedApplication(user.getCompany().getId(), applicationId);
 
         Resume resume = app.getResume();
         JsonNode parsedCv = resume != null ? parseJson(resume.getParsedCv()) : null;
@@ -215,6 +202,79 @@ public class HrRecruitmentServiceImpl implements HrRecruitmentService {
                 .candidateEducation(education)
                 .score(buildScoreNode(app.getScoreDetails()))
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public NarrativeResultResponse generateNarrative(UUID userId, UUID applicationId) {
+        User user = requireHrWithCompany(userId);
+        Application app = findOwnedApplication(user.getCompany().getId(), applicationId);
+
+        Resume resume = app.getResume();
+        Job job = app.getJob();
+        JsonNode parsedCv = resume != null ? parseJson(resume.getParsedCv()) : null;
+        JsonNode parsedJd = job != null ? parseJson(job.getParsedJd()) : null;
+        if (parsedCv == null || parsedJd == null) {
+            throw new IllegalStateException("CV hoặc JD chưa được phân tích, không thể tạo gợi ý AI");
+        }
+
+        AiServiceClient.EvaluateResult evaluation = aiServiceClient.evaluate(parsedCv, parsedJd);
+        if (evaluation == null) {
+            throw new IllegalStateException("Không thể tạo gợi ý từ AI, vui lòng thử lại sau");
+        }
+
+        // Keep cached score_details in sync so getApplicationDetail reflects the newly generated narrative.
+        if (app.getScoreDetails() != null) {
+            String merged = mergeNarrativeIntoScoreDetails(
+                    app.getScoreDetails(), evaluation.narrative() != null ? evaluation.narrative() : "");
+            app.setScoreDetails(merged);
+            app.setScoredAt(Instant.now());
+            applicationRepository.save(app);
+        }
+
+        return NarrativeResultResponse.builder()
+                .narrative(evaluation.narrative())
+                .isValidCv(evaluation.isValidCv())
+                .build();
+    }
+
+    private Application findOwnedApplication(UUID companyId, UUID applicationId) {
+        List<Application> list = entityManager.createQuery(
+                        """
+                        SELECT a FROM Application a
+                        JOIN FETCH a.job j
+                        LEFT JOIN FETCH a.resume r
+                        WHERE a.id = :id
+                        """,
+                        Application.class)
+                .setParameter("id", applicationId)
+                .setMaxResults(1)
+                .getResultList();
+
+        if (list.isEmpty()) {
+            throw new NoSuchElementException("Không tìm thấy đơn ứng tuyển");
+        }
+        Application app = list.get(0);
+        if (!app.getJob().getCompany().getId().equals(companyId)) {
+            throw new NoSuchElementException("Không tìm thấy đơn ứng tuyển");
+        }
+        return app;
+    }
+
+    private String mergeNarrativeIntoScoreDetails(String rawScoreDetails, String narrative) {
+        JsonNode root = parseJson(rawScoreDetails);
+        if (root instanceof ObjectNode rootObject) {
+            JsonNode evaluationNode = rootObject.get("evaluation");
+            if (evaluationNode instanceof ObjectNode evalObject) {
+                evalObject.put("narrative", narrative);
+            }
+            try {
+                return objectMapper.writeValueAsString(rootObject);
+            } catch (Exception ex) {
+                log.warn("Could not serialize merged score_details", ex);
+            }
+        }
+        return rawScoreDetails;
     }
 
     @Override
