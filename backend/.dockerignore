@@ -1,0 +1,9 @@
+.gradle/
+build/
+bin/
+.idea/
+.vscode/
+docker/
+docs/
+docker-compose.yml
+src/main/resources/application.properties
