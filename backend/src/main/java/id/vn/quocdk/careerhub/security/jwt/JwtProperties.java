@@ -35,4 +35,7 @@ public class JwtProperties {
     private boolean cookieSecure = false;
 
     private String cookieSameSite = "Lax";
+
+    /** Optional cookie Domain (e.g. ".quocdk.id.vn") to share cookies across subdomains. */
+    private String cookieDomain = "";
 }

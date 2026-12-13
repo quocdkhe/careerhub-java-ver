@@ -35,13 +35,16 @@ public class CookieUtil {
     }
 
     private void addCookie(HttpServletResponse response, String name, String value, String path, Duration maxAge) {
-        ResponseCookie cookie = ResponseCookie.from(name, value)
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value)
                 .httpOnly(true)
                 .secure(properties.isCookieSecure())
                 .sameSite(properties.getCookieSameSite())
                 .path(path)
-                .maxAge(maxAge)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+                .maxAge(maxAge);
+        String domain = properties.getCookieDomain();
+        if (domain != null && !domain.isBlank()) {
+            builder.domain(domain.trim());
+        }
+        response.addHeader(HttpHeaders.SET_COOKIE, builder.build().toString());
     }
 }
